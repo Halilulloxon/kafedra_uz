@@ -2,6 +2,7 @@
 Definition of views.
 """
 
+import time
 from datetime import datetime
 from functools import wraps
 from django.core.exceptions import PermissionDenied
@@ -10,8 +11,7 @@ from django.http import HttpRequest
 from .forms import IlmiyForm, Oquv, OquvForm , VideoForm, KafedraTalablariForm
 from .models import Foydalanuvchilar, oquvIshlari, ilmiy_ishlari as ilmiy , ilmiy_ishlari as ilmiy_a, Kafedralar, video_darslar as videolar, Dekanatlar, KafedraTalablari
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import authenticate, login as auth_login
-from django.contrib.auth import logout
+from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib import messages
 from datetime import datetime
 from django.contrib.auth.hashers import check_password
@@ -214,6 +214,7 @@ def login_view(request):
         if django_user is not None and (django_user.is_staff or django_user.is_superuser):
             auth_login(request, django_user)
             request.session['username'] = django_user.username
+            request.session['last_activity'] = time.time()
             messages.success(request, f"Xush kelibsiz, administrator {django_user.username}!")
             return redirect('/admin/')
 
@@ -242,6 +243,7 @@ def login_view(request):
         elif user.accepted == True:
             request.session['user_id'] = user.id
             request.session['username'] = user.login_f
+            request.session['last_activity'] = time.time()
 
             return rol_bosh_sahifasi(user)
 
@@ -253,6 +255,12 @@ def login_view(request):
 
         else:
             messages.error(request, 'Login yoki parol xato!')
+
+    if request.method == 'GET' and request.GET.get('reason') == 'inactivity':
+        existing_msgs = [m.message for m in messages.get_messages(request)]
+        inactivity_text = "Siz 30 daqiqa davomida saytdan foydalanmadingiz. Xavfsizlik maqsadida profilingizdan chiqildi."
+        if inactivity_text not in existing_msgs:
+            messages.warning(request, inactivity_text)
 
     return render(request, 'app/login.html', {'year': datetime.now().year})
 
@@ -325,6 +333,7 @@ def google_callback(request):
     request.session.pop('google_profil', None)
     request.session['user_id'] = foydalanuvchi.id
     request.session['username'] = foydalanuvchi.login_f
+    request.session['last_activity'] = time.time()
     messages.success(request, "Xush kelibsiz, %s!" % foydalanuvchi.ism)
     return rol_bosh_sahifasi(foydalanuvchi)
 
@@ -2004,7 +2013,15 @@ def oquv_ishlari3(request, user_id):
 
 def logout(request):
     assert isinstance(request, HttpRequest)
+    reason = request.GET.get('reason')
+    if hasattr(request, 'user') and request.user.is_authenticated:
+        auth_logout(request)
     request.session.flush()
+    if reason == 'inactivity':
+        messages.warning(
+            request,
+            "Siz 30 daqiqa davomida saytdan foydalanmadingiz. Xavfsizlik maqsadida profilingizdan chiqildi."
+        )
     return redirect('login')
 
 

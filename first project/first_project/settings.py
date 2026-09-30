@@ -94,6 +94,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'app.middleware.AutoLogoutIdleMiddleware',
 ]
 
 ROOT_URLCONF = 'first_project.urls'
@@ -239,3 +240,9 @@ GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '')
 # Odatda bo'sh qoldiriladi — manzil so'rovdan avtomatik yasaladi.
 # Kerak bo'lsa: https://kafedralar.uz/google/callback/
 GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', '')
+
+# --- Sessiya va Harakatsizlik (Auto-logout) Sozlamalari ---
+# Foydalanuvchi 30 daqiqa (1800 soniya) davomida saytdan foydalanmasa, profilidan chiqib ketadi
+AUTO_LOGOUT_IDLE_TIMEOUT = 1800
+SESSION_COOKIE_AGE = 1800
+SESSION_SAVE_EVERY_REQUEST = True
