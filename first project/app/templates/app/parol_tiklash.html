@@ -1,0 +1,217 @@
+{% extends "app/base_public.html" %}
+{% load static %}
+
+{% block title %}Parolni tiklash — Kafedralar.uz{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'app/assets/css/public-pages.css' %}?v=20260924f">
+<link rel="stylesheet" href="{% static 'app/assets/css/auth-pages.css' %}?v=20260924f">
+<style>
+    .pp-sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+    .pp-hint-top {
+        margin: 0;
+        font-size: 12px;
+        color: var(--pp-muted);
+        line-height: 1.45;
+    }
+    .pp-field-error {
+        display: none;
+        margin: 2px 0 0;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #ef4444;
+    }
+    .pp-field input:is(:user-invalid, .user-invalid-fallback) {
+        border-color: #ef4444;
+    }
+    .pp-field:has(input:is(:user-invalid, .user-invalid-fallback)) .pp-field-error {
+        display: block;
+    }
+    .pp-submit[disabled] {
+        opacity: 0.72;
+        cursor: wait;
+        transform: none;
+    }
+</style>
+{% endblock %}
+
+{% block xabarlar %}{% endblock %}
+
+{% block content %}
+<div class="pp-page pp-center">
+    <div class="pp-inner">
+
+        <section class="pp-auth">
+            <!-- ── Chap panel ── -->
+            <div class="pp-auth-brand">
+                <div class="pp-auth-logo">
+                    <img src="{% static 'app/app-assets/images/logo/logo.png' %}" alt="Kafedralar.uz">
+                    Kafedralar.uz
+                </div>
+                <h2>Parolingizni xavfsiz qayta tiklang</h2>
+                <p>Hisobingizga biriktirilgan login yoki elektron pochta manzilini kiriting — sizga yangi parol o'rnatish uchun bir martalik havola yuboramiz.</p>
+                <ul class="pp-auth-points">
+                    <li><i class="fas fa-shield-halved"></i> Kriptografik imzolangan bir martalik havola</li>
+                    <li><i class="fas fa-clock"></i> Havola 30 daqiqa davomida amal qiladi</li>
+                    <li><i class="fas fa-envelope-circle-check"></i> Elektron pochtangizga darhol yetkaziladi</li>
+                </ul>
+            </div>
+
+            <!-- ── Forma ── -->
+            <div class="pp-auth-form">
+                <h1>Parolni tiklash</h1>
+                <p class="pp-sub">Login yoki elektron pochtangizni kiriting va ko'rsatmalarni oling.</p>
+
+                <div id="live-status" class="pp-sr-only" role="status" aria-live="polite"></div>
+
+                {% if error %}
+                <div class="pp-alert pp-alert-error" role="alert">
+                    <i class="fas fa-circle-exclamation"></i>
+                    <div>{{ error }}</div>
+                </div>
+                {% endif %}
+
+                {% if yuborildi %}
+                <div class="pp-alert pp-alert-success" role="status">
+                    <i class="fas fa-paper-plane"></i>
+                    <div>
+                        <strong>So'rov qabul qilindi!</strong><br>
+                        Agar kiritilgan login yoki email bo'yicha hisob va elektron pochta mavjud bo'lsa, parolni tiklash havolasi yuborildi. Pochtadagi «Spam» bo'limini ham tekshiring (amal qilish muddati: <strong>30 daqiqa</strong>).
+                    </div>
+                </div>
+
+                {% if not smtp_tayyor and debug_mode %}
+                <div class="pp-alert pp-alert-info">
+                    <i class="fas fa-terminal"></i>
+                    <div>
+                        <strong>Dasturchi rejimi (DEBUG):</strong> <code>.env</code> faylida SMTP pochta sozlamalari kiritilmagani sababli tiklash havolasi lokal server terminaliga (konsolga) chiqarildi.
+                    </div>
+                </div>
+                {% endif %}
+
+                <a href="{% url 'login' %}" class="pp-submit" style="text-decoration:none; margin-top:10px;">
+                    <i class="fas fa-arrow-left"></i> Kirish sahifasiga qaytish
+                </a>
+                {% else %}
+                <form id="reset-request-form" method="POST" action="{% url 'parol_tiklash' %}">
+                    {% csrf_token %}
+
+                    <div class="pp-field">
+                        <label for="ident">Login yoki elektron pochta <span class="pp-req">*</span></label>
+                        <p id="ident-hint" class="pp-hint-top">Masalan: <code>teacher</code> yoki <code>ism.familiya@univ.edu.uz</code></p>
+                        <div class="pp-input-wrap">
+                            <i class="fas fa-envelope"></i>
+                            <input type="text"
+                                   id="ident"
+                                   name="ident"
+                                   value="{{ kiritilgan_ident|default:'' }}"
+                                   placeholder="Login yoki email manzilingiz"
+                                   required
+                                   autofocus
+                                   autocomplete="username"
+                                   autocorrect="off"
+                                   autocapitalize="none"
+                                   spellcheck="false"
+                                   enterkeyhint="send"
+                                   aria-invalid="false"
+                                   aria-describedby="ident-hint"
+                                   data-error="ident-error">
+                        </div>
+                        <p id="ident-error" class="pp-field-error">Iltimos, login yoki elektron pochta manzilingizni kiriting.</p>
+                    </div>
+
+                    <button type="submit" class="pp-submit" id="reset-submit-btn">
+                        <i class="fas fa-paper-plane"></i> Tiklash havolasini yuborish
+                    </button>
+                </form>
+                {% endif %}
+
+                <p class="pp-auth-footer">
+                    Parolingiz esingizga tushdimi? <a href="{% url 'login' %}">Tizimga kirish</a>
+                </p>
+            </div>
+        </section>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var form = document.getElementById('reset-request-form');
+    if (!form) return;
+
+    var supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+    var liveRegion = document.getElementById('live-status');
+    var announceTimer;
+
+    function syncAria(input) {
+        var isInvalid = supportsUserInvalid
+            ? input.matches(':user-invalid')
+            : input.classList.contains('user-invalid-fallback');
+        var errId = input.dataset.error;
+        var errEl = errId ? document.getElementById(errId) : null;
+
+        input.setAttribute('aria-invalid', String(isInvalid));
+        var ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+        var next = isInvalid
+            ? Array.from(new Set(ids.concat(errId ? [errId] : [])))
+            : ids.filter(function (id) { return id !== errId; });
+        if (next.length) {
+            input.setAttribute('aria-describedby', next.join(' '));
+        } else {
+            input.removeAttribute('aria-describedby');
+        }
+
+        clearTimeout(announceTimer);
+        if (isInvalid && errEl && liveRegion) {
+            announceTimer = setTimeout(function () {
+                liveRegion.textContent = errEl.textContent;
+            }, 500);
+        } else if (liveRegion) {
+            liveRegion.textContent = '';
+        }
+    }
+
+    var identInput = document.getElementById('ident');
+    if (identInput) {
+        identInput.addEventListener('blur', function () {
+            if (!supportsUserInvalid && identInput.value !== '') {
+                identInput.classList.toggle('user-invalid-fallback', !identInput.validity.valid);
+            }
+            syncAria(identInput);
+        });
+        identInput.addEventListener('input', function () {
+            if (!supportsUserInvalid && identInput.validity.valid) {
+                identInput.classList.remove('user-invalid-fallback');
+            }
+            syncAria(identInput);
+        });
+        identInput.addEventListener('invalid', function () {
+            if (!supportsUserInvalid) {
+                identInput.classList.add('user-invalid-fallback');
+            }
+            requestAnimationFrame(function () { syncAria(identInput); });
+        });
+    }
+
+    form.addEventListener('submit', function () {
+        var btn = document.getElementById('reset-submit-btn');
+        if (btn && form.checkValidity()) {
+            btn.disabled = true;
+        }
+    });
+})();
+</script>
+{% endblock %}

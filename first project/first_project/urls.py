@@ -13,6 +13,8 @@ from django.urls import path, include
 urlpatterns = [
     path('home/', views.index, name='index'),
     path('login/', views.login_view, name='login'),
+    path('parolni-tiklash/', views.parol_tiklash_sorov, name='parol_tiklash'),
+    path('parolni-tiklash/<str:token>/', views.parol_tiklash_tasdiq, name='parol_tiklash_tasdiq'),
     path('google/login/', views.google_login, name='google_login'),
     path('google/callback/', views.google_callback, name='google_callback'),
     path('', views.index, name='index'),
@@ -38,6 +40,8 @@ urlpatterns = [
     path('ochir_talab/<int:t_id>/<int:user_id>/', views.ochir_talab, name='ochir_talab'),
     path('talablar_monitoring/<int:user_id>/', views.talablar_monitoring, name='talablar_monitoring'),
     path('kafedra_oqituvchilari/<int:user_id>/', views.kafedra_oqituvchilari, name='kafedra_oqituvchilari'),
+    path('tasdiqlash_oqituvchi/<int:oqituvchi_id>/', views.tasdiqlash_oqituvchi, name='tasdiqlash_oqituvchi'),
+    path('tasdiqlash_barcha_oqituvchilar/', views.tasdiqlash_barcha_oqituvchilar, name='tasdiqlash_barcha_oqituvchilar'),
     path('fakultet_oqituvchilari/<int:user_id>/', views.fakultet_oqituvchilari, name='fakultet_oqituvchilari'),
     path('fakultet_hisoboti/<int:fakultet_id>/', views.fakultet_hisoboti4, name='fakultet_hisoboti4'),
 
@@ -78,5 +82,6 @@ urlpatterns = [
     path('search_book/', views.search_book, name='search_book'),
     path('video/',views.video, name='video'),
     path('search_video/', views.search_video, name='search_video'),
+    path('ux-baholash/', views.ux_baholash, name='ux_baholash'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

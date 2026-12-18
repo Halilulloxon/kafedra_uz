@@ -245,6 +245,7 @@ a.hp-tile-video:hover .hp-video-play {
     color: #ffffff;
 }
 
+.hp-video-info h2,
 .hp-video-info h3 {
     margin: 0 0 6px;
     font-size: 17px;

@@ -100,7 +100,13 @@
                 <a href="{% url 'oquv_ishlari2' user_id=foydalanuvchi.id %}"><i class="fas fa-book-open"></i><span class="menu-title" data-i18n="dept_edu_works">Kafedra O'quv Ishlari</span></a>
             </li>
             <li class="nav-item {% if u == 'kafedra_oqituvchilari' %}active{% endif %}">
-                <a href="{% url 'kafedra_oqituvchilari' user_id=foydalanuvchi.id %}"><i class="fas fa-users"></i><span class="menu-title" data-i18n="dept_teachers">Kafedra O'qituvchilari</span></a>
+                <a href="{% url 'kafedra_oqituvchilari' user_id=foydalanuvchi.id %}">
+                    <i class="fas fa-users"></i>
+                    <span class="menu-title" data-i18n="dept_teachers">Kafedra O'qituvchilari</span>
+                    {% if kutilayotgan_oqituvchilar_soni %}
+                    <span class="badge badge-pill badge-warning text-dark float-right" title="Tasdiqlashni kutayotgan o'qituvchilar">{{ kutilayotgan_oqituvchilar_soni }}</span>
+                    {% endif %}
+                </a>
             </li>
 
             <li class="navigation-header"><span>SHAXSIY FAOLIYAT</span></li>

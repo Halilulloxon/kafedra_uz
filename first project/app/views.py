@@ -24,7 +24,11 @@ from .models import video_darslar as VideoModel
 import secrets
 import json
 from django.core.files.base import ContentFile
+from django.core.cache import cache
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from . import google_oauth
+from . import password_reset
 
 def get_current_user(request):
     user_id = request.session.get('user_id')
@@ -77,9 +81,18 @@ ozining_sahifasi = kabinet()
 
 
 def faqat_kafedra_mudiri(foydalanuvchi):
-    """Kafedra talablarini faqat kafedra mudiri o'zgartira oladi."""
-    if foydalanuvchi.foydalanuvchi_rol != 'kafedra mudiri':
-        raise PermissionDenied("Kafedra talablarini faqat kafedra mudiri boshqaradi.")
+    """Kafedra talablarini va kafedra o'qituvchilarini tasdiqlashni faqat kafedra mudiri boshqaradi."""
+    if not foydalanuvchi or foydalanuvchi.foydalanuvchi_rol != 'kafedra mudiri':
+        raise PermissionDenied("Ushbu amalni faqat kafedra mudiri bajarishi mumkin.")
+
+
+def _mudir_kafedrasi(foydalanuvchi):
+    """Kafedra mudiriga biriktirilgan kafedrani qaytaradi."""
+    if not foydalanuvchi:
+        return None
+    if foydalanuvchi.kafedra:
+        return foydalanuvchi.kafedra
+    return Kafedralar.objects.filter(mudir=foydalanuvchi).first()
 
 from django.contrib.auth.hashers import make_password, check_password
 from django.contrib.auth import authenticate, login as auth_login
@@ -250,7 +263,7 @@ def login_view(request):
         elif not user.accepted:
             messages.warning(
                 request,
-                'Sizning hisobingiz hali tasdiqlanmagan. Iltimos, administrator tasdiqlashini kuting.'
+                'Sizning hisobingiz hali tasdiqlanmagan. Iltimos, kafedra mudiri yoki administrator tasdiqlashini kuting.'
             )
 
         else:
@@ -416,19 +429,28 @@ def home2(request):
     foydalanuvchi = get_current_user(request)
     if not foydalanuvchi:
         return redirect('login')
-    
-    if foydalanuvchi.kafedra:
-        kafedra_ilmiy = _deduplicate_works(ilmiy.objects.filter(muallif__kafedra=foydalanuvchi.kafedra).order_by('-sana', '-id'))
-        kafedra_oquv = _deduplicate_works(oquvIshlari.objects.filter(muallif__kafedra=foydalanuvchi.kafedra).order_by('-sana', '-id'))
+
+    kafedra = _mudir_kafedrasi(foydalanuvchi)
+    if kafedra:
+        kafedra_ilmiy = _deduplicate_works(ilmiy.objects.filter(muallif__kafedra=kafedra).order_by('-sana', '-id'))
+        kafedra_oquv = _deduplicate_works(oquvIshlari.objects.filter(muallif__kafedra=kafedra).order_by('-sana', '-id'))
         maqolalar_soni = sum(1 for w in kafedra_ilmiy if (getattr(w, 'turi', '') or '').lower() == 'maqola')
         scopuslar_soni = sum(1 for w in kafedra_ilmiy if (getattr(w, 'turi', '') or '').lower() == 'scopus')
         oquv_soni = len(kafedra_oquv)
         ilmiy_soni = len(kafedra_ilmiy)
-        talablar_soni = KafedraTalablari.objects.filter(kafedra=foydalanuvchi.kafedra).count()
-        oqituvchilar_soni = Foydalanuvchilar.objects.filter(kafedra=foydalanuvchi.kafedra).count()
+        talablar_soni = KafedraTalablari.objects.filter(kafedra=kafedra).count()
+        oqituvchilar_soni = Foydalanuvchilar.objects.filter(kafedra=kafedra).count()
+        kutilayotgan_oqituvchilar = list(
+            Foydalanuvchilar.objects.filter(
+                kafedra=kafedra,
+                foydalanuvchi_rol='oqituvchi',
+                accepted=False,
+            ).order_by('-id')
+        )
     else:
         maqolalar_soni = scopuslar_soni = oquv_soni = ilmiy_soni = talablar_soni = oqituvchilar_soni = 0
-    
+        kutilayotgan_oqituvchilar = []
+
     jami = oquv_soni + ilmiy_soni
 
     """Renders the home page."""
@@ -437,15 +459,19 @@ def home2(request):
         request,
         'app/profil2.html',
         {
-            'title':'Kafedra Mudiri Paneli',
-            'foydalanuvchi':foydalanuvchi,
-            'year':datetime.now().year,
-            'maqolalar_soni':maqolalar_soni,
-            'scopuslar_soni':scopuslar_soni,
-            'oquv_soni':oquv_soni,
-            'jami':jami,
+            'title': 'Kafedra Mudiri Paneli',
+            'foydalanuvchi': foydalanuvchi,
+            'kafedra': kafedra,
+            'year': datetime.now().year,
+            'maqolalar_soni': maqolalar_soni,
+            'scopuslar_soni': scopuslar_soni,
+            'oquv_soni': oquv_soni,
+            'jami': jami,
             'talablar_soni': talablar_soni,
             'oqituvchilar_soni': oqituvchilar_soni,
+            'kutilayotgan_oqituvchilar': kutilayotgan_oqituvchilar,
+            'kutilayotgan_soni': len(kutilayotgan_oqituvchilar),
+            'is_kafedra_mudiri': foydalanuvchi.foydalanuvchi_rol == 'kafedra mudiri',
         }
     )
 @kabinet('dekan')
@@ -843,34 +869,44 @@ def _build_teachers_profile_list(teachers_qs):
 @kabinet('kafedra mudiri')
 def kafedra_oqituvchilari(request, user_id):
     foydalanuvchi = get_object_or_404(Foydalanuvchilar, id=user_id)
-    kafedra = foydalanuvchi.kafedra
+    kafedra = _mudir_kafedrasi(foydalanuvchi)
     if not kafedra:
         messages.error(request, "Sizga kafedra biriktirilmagan.")
         return redirect('home2')
 
-    teachers_qs = Foydalanuvchilar.objects.filter(kafedra=kafedra).order_by('familiya', 'ism')
+    # Tasdiqlanmagan yangi o'qituvchilar ro'yxat boshida ko'rinsin
+    teachers_qs = Foydalanuvchilar.objects.filter(kafedra=kafedra).order_by('accepted', 'familiya', 'ism')
     teachers_data = _build_teachers_profile_list(teachers_qs)
 
     darajalar = sorted(list({t['obj'].ilmiy_daraja for t in teachers_data if t['obj'].ilmiy_daraja}))
 
     q = request.GET.get('q', '').strip()
     daraja_filter = request.GET.get('daraja', '')
+    holat_filter = request.GET.get('holat', '')
 
     filtered = teachers_data
     if q:
         q_lower = q.lower()
         filtered = [
             t for t in filtered
-            if q_lower in f"{t['obj'].familiya} {t['obj'].ism} {t['obj'].sharifi} {t['obj'].gmail or ''}".lower()
+            if q_lower in f"{t['obj'].familiya} {t['obj'].ism} {t['obj'].sharifi} {t['obj'].gmail or ''} {t['obj'].login_f or ''}".lower()
         ]
     if daraja_filter:
         filtered = [t for t in filtered if t['obj'].ilmiy_daraja == daraja_filter]
+    if holat_filter == 'kutilmoqda':
+        filtered = [t for t in filtered if not t['obj'].accepted]
+    elif holat_filter == 'tasdiqlangan':
+        filtered = [t for t in filtered if t['obj'].accepted]
 
     total_teachers = len(teachers_data)
     total_ilmiy = sum(t['ilmiy_count'] for t in teachers_data)
     total_oquv = sum(t['oquv_count'] for t in teachers_data)
     total_scopus = sum(t['scopus_count'] for t in teachers_data)
     accepted_count = sum(1 for t in teachers_data if t['obj'].accepted)
+    pending_teachers_count = sum(
+        1 for t in teachers_data
+        if t['obj'].foydalanuvchi_rol == 'oqituvchi' and not t['obj'].accepted
+    )
 
     return render(request, 'app/kafedra_oqituvchilari.html', {
         'title': "Kafedra O'qituvchilari",
@@ -883,11 +919,98 @@ def kafedra_oqituvchilari(request, user_id):
         'total_oquv': total_oquv,
         'total_scopus': total_scopus,
         'accepted_count': accepted_count,
+        'pending_teachers_count': pending_teachers_count,
+        'is_kafedra_mudiri': foydalanuvchi.foydalanuvchi_rol == 'kafedra mudiri',
         'darajalar': darajalar,
         'selected_daraja': daraja_filter,
+        'selected_holat': holat_filter,
         'query': q,
         'year': datetime.now().year,
     })
+
+
+@kabinet('kafedra mudiri')
+def tasdiqlash_oqituvchi(request, oqituvchi_id):
+    """Kafedra mudiri o'z kafedrasida ro'yxatdan o'tgan o'qituvchini tasdiqlaydi yoki tasdig'ini bekor qiladi."""
+    foydalanuvchi = get_current_user(request)
+    faqat_kafedra_mudiri(foydalanuvchi)
+
+    kafedra = _mudir_kafedrasi(foydalanuvchi)
+    if not kafedra:
+        messages.error(request, "Sizga kafedra biriktirilmagan.")
+        return redirect('home2')
+
+    standart_manzil = reverse('kafedra_oqituvchilari', kwargs={'user_id': foydalanuvchi.id})
+    if request.method != 'POST':
+        return redirect(standart_manzil)
+
+    oqituvchi = get_object_or_404(Foydalanuvchilar, id=oqituvchi_id)
+    if oqituvchi.kafedra_id != kafedra.id:
+        raise PermissionDenied("Siz faqat o'z kafedrangizga biriktirilgan o'qituvchilarni tasdiqlay olasiz.")
+    if oqituvchi.foydalanuvchi_rol != 'oqituvchi':
+        raise PermissionDenied("Kafedra mudiri faqat o'qituvchi lavozimidagi hisoblarni tasdiqlashi mumkin.")
+
+    amal = request.POST.get('amal', 'tasdiqlash')
+    toliq_ism = f"{oqituvchi.familiya} {oqituvchi.ism}".strip()
+
+    if amal == 'bekor_qilish':
+        oqituvchi.accepted = False
+        oqituvchi.save(update_fields=['accepted'])
+        messages.warning(
+            request,
+            f"{toliq_ism} ({oqituvchi.login_f}) hisobining tasdig'i bekor qilindi."
+        )
+    else:
+        oqituvchi.accepted = True
+        oqituvchi.save(update_fields=['accepted'])
+        kafedra.oqituvchilar.add(oqituvchi)
+        messages.success(
+            request,
+            f"{toliq_ism} ({oqituvchi.login_f}) muvaffaqiyatli tasdiqlandi! Endi o'qituvchi tizimga kirishi mumkin."
+        )
+
+    keyingi = request.POST.get('next', '')
+    if keyingi and url_has_allowed_host_and_scheme(keyingi, allowed_hosts={request.get_host()}):
+        return redirect(keyingi)
+    return redirect(standart_manzil)
+
+
+@kabinet('kafedra mudiri')
+def tasdiqlash_barcha_oqituvchilar(request):
+    """Kafedra mudiri o'z kafedrasida kutayotgan barcha yangi o'qituvchilarni bir tugmada tasdiqlaydi."""
+    foydalanuvchi = get_current_user(request)
+    faqat_kafedra_mudiri(foydalanuvchi)
+
+    kafedra = _mudir_kafedrasi(foydalanuvchi)
+    if not kafedra:
+        messages.error(request, "Sizga kafedra biriktirilmagan.")
+        return redirect('home2')
+
+    standart_manzil = reverse('kafedra_oqituvchilari', kwargs={'user_id': foydalanuvchi.id})
+    if request.method != 'POST':
+        return redirect(standart_manzil)
+
+    kutilayotganlar = list(
+        Foydalanuvchilar.objects.filter(
+            kafedra=kafedra,
+            foydalanuvchi_rol='oqituvchi',
+            accepted=False,
+        )
+    )
+    if kutilayotganlar:
+        Foydalanuvchilar.objects.filter(id__in=[o.id for o in kutilayotganlar]).update(accepted=True)
+        kafedra.oqituvchilar.add(*kutilayotganlar)
+        messages.success(
+            request,
+            f"{len(kutilayotganlar)} nafar yangi o'qituvchi hisobi muvaffaqiyatli tasdiqlandi!"
+        )
+    else:
+        messages.info(request, "Tasdiqlashni kutayotgan yangi o'qituvchilar yo'q.")
+
+    keyingi = request.POST.get('next', '')
+    if keyingi and url_has_allowed_host_and_scheme(keyingi, allowed_hosts={request.get_host()}):
+        return redirect(keyingi)
+    return redirect(standart_manzil)
 
 
 @kabinet('dekan')
@@ -2524,8 +2647,8 @@ def registratsiya(request):
 
         messages.success(
             request,
-            "Ro'yxatdan muvaffaqiyatli o'tdingiz! Hisobingiz administrator "
-            "tasdig'idan keyin faollashadi."
+            "Ro'yxatdan muvaffaqiyatli o'tdingiz! Hisobingiz kafedra mudiri yoki "
+            "administrator tasdig'idan keyin faollashadi."
         )
         return redirect('login')
 
@@ -2657,3 +2780,104 @@ def serve_video(request, video_id):
     elif video.video_link:
         return redirect(video.video_link)
     raise Http404("Video mavjud emas")
+
+
+def ux_baholash(request):
+    """9-amaliy mashg'ulot: UI/UX, WCAG 2.1, Lighthouse va SUS interaktiv baholash markazi."""
+    return render(request, 'app/ux_baholash.html')
+
+
+def _mijoz_ip(request) -> str:
+    xff = request.META.get('HTTP_X_FORWARDED_FOR')
+    if xff:
+        return xff.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', 'unknown')
+
+
+def parol_tiklash_sorov(request):
+    """Parolni unutgan foydalanuvchidan login yoki email qabul qilib, bir martalik tiklash havolasini yuboradi."""
+    kontekst = {
+        'year': datetime.now().year,
+        'smtp_tayyor': password_reset.smtp_sozlanganmi(),
+        'debug_mode': settings.DEBUG,
+    }
+
+    if request.method == 'POST':
+        ident = (request.POST.get('ident') or '').strip()
+        kontekst['kiritilgan_ident'] = ident
+
+        if not ident:
+            kontekst['error'] = "Login yoki elektron pochta manzilingizni kiriting."
+            return render(request, 'app/parol_tiklash.html', kontekst)
+
+        # So'rovlar sonini cheklash (10 daqiqada bitta IP dan ko'pi bilan 6 ta urinish)
+        rl_kalit = f"parol_tiklash_rl:{_mijoz_ip(request)}"
+        urinishlar = cache.get(rl_kalit, 0)
+        if urinishlar >= 6:
+            kontekst['error'] = "Juda ko'p urinish amalga oshirildi. Iltimos, 10 daqiqadan so'ng qayta urinib ko'ring."
+            return render(request, 'app/parol_tiklash.html', kontekst)
+        cache.set(rl_kalit, urinishlar + 1, timeout=600)
+
+        # Avval login bo'yicha, topilmasa email bo'yicha qidiramiz (MultipleObjectsReturned xavfisiz)
+        foydalanuvchi = Foydalanuvchilar.objects.filter(login_f__iexact=ident).first()
+        if foydalanuvchi is None and '@' in ident:
+            foydalanuvchi = (
+                Foydalanuvchilar.objects.filter(gmail__iexact=ident)
+                .order_by('-accepted', 'id')
+                .first()
+            )
+
+        if foydalanuvchi is not None and foydalanuvchi.gmail:
+            token = password_reset.yaratish_tiklash_token(foydalanuvchi)
+            reset_url = request.build_absolute_uri(
+                reverse('parol_tiklash_tasdiq', kwargs={'token': token})
+            )
+            password_reset.yuborish_tiklash_email(foydalanuvchi, reset_url)
+
+        # Foydalanuvchi mavjudligini oshkor qilmaslik uchun doim bir xil neytral javob qaytaramiz
+        kontekst['yuborildi'] = True
+        return render(request, 'app/parol_tiklash.html', kontekst)
+
+    return render(request, 'app/parol_tiklash.html', kontekst)
+
+
+def parol_tiklash_tasdiq(request, token):
+    """Imzolangan tokenni tekshirib, foydalanuvchiga yangi parol o'rnatish imkonini beradi."""
+    foydalanuvchi, holat = password_reset.tekshirish_tiklash_token(token)
+    kontekst = {
+        'year': datetime.now().year,
+        'token': token,
+    }
+
+    if holat != 'ok' or foydalanuvchi is None:
+        kontekst['token_xato'] = holat
+        javob = render(request, 'app/parol_tiklash_tasdiq.html', kontekst)
+        javob['Referrer-Policy'] = 'no-referrer'
+        return javob
+
+    kontekst['tiklanuvchi'] = foydalanuvchi
+
+    if request.method == 'POST':
+        parol = request.POST.get('parol') or ''
+        parol_tasdiq = request.POST.get('parolni_tasdiqlang') or ''
+
+        kuch_xato = password_reset.tekshirish_parol_kuchi(parol)
+        if kuch_xato:
+            kontekst['error'] = kuch_xato
+        elif parol != parol_tasdiq:
+            kontekst['error'] = "Kiritilgan parollar bir-biriga mos kelmadi!"
+        else:
+            foydalanuvchi.parol = make_password(parol)
+            foydalanuvchi.save(update_fields=['parol'])
+            messages.success(
+                request,
+                "Parolingiz muvaffaqiyatli yangilandi! Endi yangi parol bilan tizimga kirishingiz mumkin."
+            )
+            javob = redirect('login')
+            javob['Referrer-Policy'] = 'no-referrer'
+            return javob
+
+    javob = render(request, 'app/parol_tiklash_tasdiq.html', kontekst)
+    javob['Referrer-Policy'] = 'no-referrer'
+    return javob
+

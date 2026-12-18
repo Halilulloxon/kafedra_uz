@@ -73,6 +73,8 @@ if DEBUG:
 
 # Application references
 # https://docs.djangoproject.com/en/2.1/ref/settings/#std:setting-INSTALLED_APPS
+import importlib.util
+
 INSTALLED_APPS = [
     # Add your apps here to enable them
     'app.apps.YourAppConfig',
@@ -83,6 +85,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 ]
+
+if importlib.util.find_spec('django_extensions') is not None:
+    INSTALLED_APPS.append('django_extensions')
 
 # Middleware framework
 # https://docs.djangoproject.com/en/2.1/topics/http/middleware/

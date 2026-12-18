@@ -74,7 +74,8 @@
                         <div class="pp-input-wrap">
                             <i class="fas fa-user"></i>
                             <input type="text" id="login_f" name="login_f" placeholder="Foydalanuvchi nomi"
-                                   required autofocus autocomplete="username">
+                                   required autofocus autocomplete="username"
+                                   autocorrect="off" autocapitalize="none" spellcheck="false">
                         </div>
                     </div>
 
@@ -85,7 +86,7 @@
                             <input type="password" id="password" name="password" placeholder="Parolingiz"
                                    required autocomplete="current-password">
                             <button type="button" class="pp-eye" onclick="ppToggleParol('password', this)"
-                                    aria-label="Parolni ko'rsatish">
+                                    aria-label="Parolni ko'rsatish" aria-pressed="false">
                                 <i class="fas fa-eye"></i>
                             </button>
                         </div>
@@ -95,7 +96,7 @@
                         <label class="pp-check">
                             <input type="checkbox" name="eslab_qol"> Meni eslab qol
                         </label>
-                        <a href="{% url 'index' %}" style="color:inherit;">Bosh sahifaga qaytish</a>
+                        <a href="{% url 'parol_tiklash' %}" style="color:var(--pp-accent); font-weight:600; text-decoration:none;">Parolni unutdingizmi?</a>
                     </div>
 
                     <button type="submit" class="pp-submit">
@@ -105,6 +106,8 @@
 
                 <p class="pp-auth-footer">
                     Hisobingiz yo'qmi? <a href="{% url 'registratsiya' %}">Ro'yxatdan o'ting</a>
+                    &nbsp;&bull;&nbsp;
+                    <a href="{% url 'index' %}" style="color:var(--pp-muted); font-weight:500;">Bosh sahifaga qaytish</a>
                 </p>
             </div>
         </section>
@@ -118,13 +121,10 @@
     function ppToggleParol(id, tugma) {
         var maydon = document.getElementById(id);
         var belgi = tugma.querySelector('i');
-        if (maydon.type === 'password') {
-            maydon.type = 'text';
-            belgi.className = 'fas fa-eye-slash';
-        } else {
-            maydon.type = 'password';
-            belgi.className = 'fas fa-eye';
-        }
+        var ochiq = maydon.type === 'password';
+        maydon.type = ochiq ? 'text' : 'password';
+        belgi.className = ochiq ? 'fas fa-eye-slash' : 'fas fa-eye';
+        tugma.setAttribute('aria-pressed', String(ochiq));
     }
 </script>
 {% endblock %}

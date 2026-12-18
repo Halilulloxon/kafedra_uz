@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI/UX va Foydalanish Qulayligini Baholash Platformasi | Kafedralar.uz</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    body.dark-mode {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --text: #f1f5f9;
+      --muted: #cbd5e1;
+      --border: #334155;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96, 165, 250, 0.18);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    /* Visually hidden utility (modern-web-guidance: accessibility) */
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 9999;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    :where(a:any-link, button, input, select):focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 3px;
+    }
+
+    /* Top Header & Navigation */
+    .top-header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 16px 24px;
+      border-bottom: 1px solid #334155;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      background: #2563eb;
+      color: #fff;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+    }
+    .nav-pills a, .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-block-size: 40px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .nav-pills a {
+      color: #e2e8f0;
+      background: #1e293b;
+      border-color: #334155;
+    }
+    .nav-pills a:hover {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    .hero-banner {
+      background: linear-gradient(135deg, #0f2b52 0%, #1e3a8a 60%, #1d4ed8 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 28px 32px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .hero-banner h1 {
+      font-size: clamp(1.45rem, 2.5vw, 2rem);
+      margin-bottom: 8px;
+    }
+    .hero-banner p {
+      color: rgba(255, 255, 255, 0.88);
+      max-width: 720px;
+      font-size: 0.95rem;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-head h2 {
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Lighthouse Score Rings */
+    .lh-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 900px) {
+      .lh-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .lh-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+    }
+    .score-ring {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      font-weight: 800;
+      border: 7px solid #16a34a;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .score-ring.warn {
+      border-color: #d97706;
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    .lh-card h3 { font-size: 1rem; margin-bottom: 4px; }
+    .lh-diff {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    caption {
+      text-align: left;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-pass { background: var(--green-soft); color: var(--green); }
+    .badge-warn { background: var(--amber-soft); color: var(--amber); }
+    .badge-fail { background: var(--red-soft); color: var(--red); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+
+    /* Interactive SUS Calculator */
+    .sus-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .sus-layout { grid-template-columns: 1fr; }
+    }
+    .sus-question-row {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sus-q-text {
+      flex: 1 1 280px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .sus-scale {
+      display: flex;
+      gap: 6px;
+    }
+    .sus-rate-btn {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .sus-rate-btn[aria-pressed="true"] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .sus-summary-box {
+      background: var(--surface-alt);
+      border: 2px solid var(--primary);
+      border-radius: 16px;
+      padding: 22px;
+      position: sticky;
+      top: 90px;
+    }
+    .sus-big-score {
+      font-size: 3.4rem;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--primary);
+      margin: 8px 0;
+    }
+
+    /* Interactive Maze-style Task Stopwatch */
+    .task-tester-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 900px) {
+      .task-tester-box { grid-template-columns: 1fr; }
+    }
+    .task-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .timer-display {
+      font-size: 1.9rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+
+    .btn-primary { background: #1d4ed8; color: #ffffff; }
+    .btn-success { background: #15803d; color: #ffffff; }
+    .btn-danger { background: #b91c1c; color: #ffffff; }
+    .btn-outline { background: var(--surface); border-color: var(--border); color: var(--text); }
+
+    /* Contrast Checker */
+    .contrast-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    @media (max-width: 800px) {
+      .contrast-grid { grid-template-columns: 1fr; }
+    }
+    .contrast-preview {
+      border-radius: 14px;
+      padding: 26px;
+      border: 2px solid var(--border);
+      text-align: center;
+    }
+
+    /* External Platforms Cards */
+    .ext-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .ext-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .ext-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .live-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 200;
+    }
+    .live-toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <a href="#ux-main-heading" class="skip-link visually-hidden">Asosiy tarkibga o'tish</a>
+
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-badge">UI/UX LAB</span>
+        <div>
+          <strong style="font-size:1.05rem;">Kafedralar.uz — UI/UX &amp; Usability Baholash Markazi</strong>
+          <div style="font-size:0.8rem;color:#94a3b8;">Google Lighthouse + ISO 9241-11 + SUS (Brooke) + Nielsen 10 Heuristics + WCAG 2.1</div>
+        </div>
+      </div>
+
+      <nav aria-label="Asosiy bo'limlar">
+        <ul class="nav-pills">
+          <li><a href="#sec-lighthouse"><i class="fas fa-gauge-high" aria-hidden="true"></i> Lighthouse Auditi</a></li>
+          <li><a href="#sec-tasks"><i class="fas fa-stopwatch" aria-hidden="true"></i> V1–V3 Sinov (Maze)</a></li>
+          <li><a href="#sec-sus"><i class="fas fa-calculator" aria-hidden="true"></i> SUS Kalkulyator</a></li>
+          <li><a href="#sec-wcag"><i class="fas fa-eye" aria-hidden="true"></i> Kontrast &amp; Evristika</a></li>
+          <li><a href="#sec-external"><i class="fas fa-globe" aria-hidden="true"></i> Tashqi Saytlar</a></li>
+          <li><button type="button" class="action-btn btn-outline" onclick="toggleTheme()" style="background:#1e293b;color:#fff;border-color:#475569;"><i class="fas fa-moon" aria-hidden="true"></i> Mavzu</button></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero-banner">
+      <div>
+        <h1 id="ux-main-heading" tabindex="-1">«Kafedralar.uz» Foydalanuvchi Interfeysini (UI/UX) Kompleks Baholash</h1>
+        <p>
+          9-amaliy mashg‘ulot talablari asosida tizim 4 ta xalqaro standart bo‘yicha tekshirildi:
+          <strong>Google Lighthouse (WCAG 2.1)</strong> avtomatik auditi, <strong>ISO 9241-11</strong> vazifalar vaqti sinovi (V1–V3),
+          <strong>J. Nielsenning 10 ta evristikasi</strong> hamda <strong>SUS (System Usability Scale)</strong> so‘rovnomasi.
+        </p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="https://www.figma.com/design/Ndf73XZxK8oO2UfbLbM0UB?node-id=6-3" target="_blank" rel="noopener" class="action-btn btn-primary" style="background:#f5c842;color:#0f172a;">
+          <i class="fab fa-figma" aria-hidden="true"></i> Figma Prototipni Ochish
+        </a>
+        <button type="button" class="action-btn btn-primary" onclick="exportFullAuditJson()">
+          <i class="fas fa-download" aria-hidden="true"></i> Hisobotni Yuklab Olish (JSON/CSV)
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 1. GOOGLE LIGHTHOUSE REAL AUDIT ==================== -->
+    <section class="section-card" id="sec-lighthouse" aria-labelledby="h2-lighthouse">
+      <div class="section-head">
+        <h2 id="h2-lighthouse"><i class="fas fa-gauge-high" style="color:var(--primary);" aria-hidden="true"></i> 1. Google Lighthouse (PageSpeed / Chrome DevTools) Real UI/UX Auditi</h2>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="action-btn btn-primary" id="btnLhV2" onclick="setLhVersion(2)">2-versiya (Takomillashtirilgan)</button>
+          <button type="button" class="action-btn btn-outline" id="btnLhV1" onclick="setLhVersion(1)">1-versiya (Dastlabki holat)</button>
+        </div>
+      </div>
+
+      <div class="lh-grid" id="lhScoresGrid">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Google Lighthouse va axe-core tomonidan «Kafedralar.uz»da tekshirilgan WCAG 2.1 ko‘rsatkichlari</caption>
+          <thead>
+            <tr>
+              <th scope="col">Tekshiruv kodi</th>
+              <th scope="col">UI/UX va WCAG 2.1 mezoni</th>
+              <th scope="col">1-versiya (Oldin)</th>
+              <th scope="col">2-versiya (Keyin)</th>
+              <th scope="col">Qilingan amaliy o‘zgarish</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code>color-contrast</code></th>
+              <td>Matn va fon kontrasti &ge; 4.5:1 (WCAG 2.1 AA)</td>
+              <td><span class="badge badge-fail">4.43:1 va 4.48:1 (Xato)</span></td>
+              <td><span class="badge badge-pass">7.04:1 va 6.12:1 (O'tdi)</span></td>
+              <td><code>--pp-muted: #475569</code> va <code>--pp-accent: #1d4ed8</code> ga kuchaytirildi</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>button-name</code></th>
+              <td>Ikonkali tugmalarning tushunarli nomi (E1/E2)</td>
+              <td><span class="badge badge-fail">Nomsiz tugma (Xato)</span></td>
+              <td><span class="badge badge-pass">100% nomlangan (O'tdi)</span></td>
+              <td><code>lang_switcher.html</code> dagi tugmaga <code>aria-label="Tilni tanlash"</code> qo‘shildi</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>heading-order</code></th>
+              <td>Sarlavhalar ierarxiyasi ketma-ketligi (E4 — Izchillik)</td>
+              <td><span class="badge badge-fail">h1 &rarr; h3 sakrash (Xato)</span></td>
+              <td><span class="badge badge-pass">h1 &rarr; h2 &rarr; h3 (O'tdi)</span></td>
+              <td>Bento plitkalardagi sarlavhalar mantiqiy <code>&lt;h2&gt;</code> darajasiga keltirildi</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>landmark-one-main</code></th>
+              <td>Asosiy sahifa hududi semantikasi</td>
+              <td><span class="badge badge-fail">&lt;main&gt; yo‘q (Xato)</span></td>
+              <td><span class="badge badge-pass">&lt;main&gt; mavjud (O'tdi)</span></td>
+              <td><code>base_public.html</code> da asosiy kontent <code>&lt;main id="main-content"&gt;</code> ga o‘raldi</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>target-size</code></th>
+              <td>Bosiladigan tugmalar o‘lchami (&ge; 24–48 px)</td>
+              <td><span class="badge badge-pass">100% mos (O'tdi)</span></td>
+              <td><span class="badge badge-pass">100% mos (O'tdi)</span></td>
+              <td>Barcha tugmalar Material Design / WCAG o‘lcham talabiga javob beradi</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>CLS / TBT</code></th>
+              <td>Vizual siljish (CLS) va javob kechikishi (TBT)</td>
+              <td><span class="badge badge-pass">CLS 0.001 · TBT 0 ms</span></td>
+              <td><span class="badge badge-pass">CLS 0.000 · TBT 0 ms</span></td>
+              <td>Sahifa elementlari yuklanish vaqtida sakramaydi</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 2. MAZE / USEBERRY STYLE USABILITY TASK RUNNER ==================== -->
+    <section class="section-card" id="sec-tasks" aria-labelledby="h2-tasks">
+      <div class="section-head">
+        <h2 id="h2-tasks"><i class="fas fa-stopwatch" style="color:var(--primary);" aria-hidden="true"></i> 2. Vazifalar Bo‘yicha Foydalanish Qulayligi Sinovi (Maze / ISO 9241-11 Sekundomeri)</h2>
+        <span class="badge badge-info">Maqsad: V1 &le; 60 soniya · Muvaffaqiyat 100%</span>
+      </div>
+
+      <div class="task-tester-box">
+        <div class="task-card">
+          <div>
+            <span class="badge badge-info">Vazifa V1</span>
+            <h3 style="margin:8px 0 4px;font-size:1rem;">Ilmiy ishni yuklash va KPI ga biriktirish</h3>
+            <p style="font-size:0.84rem;color:var(--muted);">1 ta Scopus va 2 ta OAK maqolani <code>10/05/2026</code> sanasi va DOI tasdig‘i bilan yuborish.</p>
+          </div>
+          <div>
+            <div class="timer-display" id="timer-v1">00.0 s</div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <button type="button" class="action-btn btn-primary" onclick="toggleTaskTimer('v1')"><i class="fas fa-play" aria-hidden="true"></i> <span id="btn-lbl-v1">Boshlash</span></button>
+              <button type="button" class="action-btn btn-outline" onclick="addTaskError('v1')">+ Xato (<span id="err-v1">0</span>)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="task-card">
+          <div>
+            <span class="badge badge-info">Vazifa V2</span>
+            <h3 style="margin:8px 0 4px;font-size:1rem;">Tanlangan ishlar sonini tahrirlash</h3>
+            <p style="font-size:0.84rem;color:var(--muted);">Rasmiylashtirish ekranida OAK maqola sonini 2 tadan 1 taga kamaytirish.</p>
+          </div>
+          <div>
+            <div class="timer-display" id="timer-v2">00.0 s</div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <button type="button" class="action-btn btn-primary" onclick="toggleTaskTimer('v2')"><i class="fas fa-play" aria-hidden="true"></i> <span id="btn-lbl-v2">Boshlash</span></button>
+              <button type="button" class="action-btn btn-outline" onclick="addTaskError('v2')">+ Xato (<span id="err-v2">0</span>)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="task-card">
+          <div>
+            <span class="badge badge-info">Vazifa V3</span>
+            <h3 style="margin:8px 0 4px;font-size:1rem;">Nashr tasdiqlanish vaqtini aniqlash</h3>
+            <p style="font-size:0.84rem;color:var(--muted);">Yuborilgan nashr antiplagiat va kafedra mudiri tomonidan qachon tasdiqlanishini topish.</p>
+          </div>
+          <div>
+            <div class="timer-display" id="timer-v3">00.0 s</div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <button type="button" class="action-btn btn-primary" onclick="toggleTaskTimer('v3')"><i class="fas fa-play" aria-hidden="true"></i> <span id="btn-lbl-v3">Boshlash</span></button>
+              <button type="button" class="action-btn btn-outline" onclick="addTaskError('v3')">+ Xato (<span id="err-v3">0</span>)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption>5 nafar foydalanuvchi (T1–T5) va joriy jonli sinov natijalari solishtirmasi (ISO 9241-11)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Vazifa</th>
+              <th scope="col">1-versiya Muvaffaqiyat</th>
+              <th scope="col">1-versiya O‘rtacha vaqt</th>
+              <th scope="col">2-versiya Muvaffaqiyat</th>
+              <th scope="col">2-versiya O‘rtacha vaqt</th>
+              <th scope="col">Sizning jonli sinovingiz</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">V1 (Yuklash, &le; 60 s)</th>
+              <td>80% (4/5)</td>
+              <td>66,0 s</td>
+              <td><span class="badge badge-pass">100% (5/5)</span></td>
+              <td><strong>47,4 s</strong></td>
+              <td id="live-res-v1">Hali o‘lchanmadi</td>
+            </tr>
+            <tr>
+              <th scope="row">V2 (Sonni kamaytirish)</th>
+              <td>60% (3/5)</td>
+              <td>50,0 s</td>
+              <td><span class="badge badge-pass">100% (5/5)</span></td>
+              <td><strong>12,6 s</strong></td>
+              <td id="live-res-v2">Hali o‘lchanmadi</td>
+            </tr>
+            <tr>
+              <th scope="row">V3 (Tasdiq vaqtini bilish)</th>
+              <td>40% (2/5)</td>
+              <td>23,0 s</td>
+              <td><span class="badge badge-pass">100% (5/5)</span></td>
+              <td><strong>8,4 s</strong></td>
+              <td id="live-res-v3">Hali o‘lchanmadi</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 3. INTERACTIVE SUS CALCULATOR ==================== -->
+    <section class="section-card" id="sec-sus" aria-labelledby="h2-sus">
+      <div class="section-head">
+        <h2 id="h2-sus"><i class="fas fa-calculator" style="color:var(--primary);" aria-hidden="true"></i> 3. Interaktiv SUS (System Usability Scale) So‘rovnomasi va Kalkulyatori</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="action-btn btn-primary" onclick="loadSusPreset('v2')">2-versiya javoblari (92.5 ball)</button>
+          <button type="button" class="action-btn btn-outline" onclick="loadSusPreset('v1')">1-versiya javoblari (67.5 ball)</button>
+        </div>
+      </div>
+
+      <div class="sus-layout">
+        <div id="susQuestionsList">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="sus-summary-box">
+          <span class="badge badge-info">J. Brooke (1996) standarti</span>
+          <h3 style="margin-top:10px;font-size:1.1rem;">Yakuniy SUS Ko‘rsatkichi</h3>
+          <div class="sus-big-score" id="susTotalScore">92.5</div>
+          <div style="margin-bottom:14px;">
+            <span class="badge badge-pass" id="susGradeBadge" style="font-size:0.9rem;padding:6px 14px;">Daraja: A+ (A'lo / Best Imaginable)</span>
+          </div>
+          <p style="font-size:0.86rem;color:var(--muted);margin-bottom:14px;">
+            Xalqaro o‘rtacha me’yor: <strong>68.0 ball</strong>.<br />
+            1-versiya o‘rtacha (5 kishi): <strong>61.5 ball (D)</strong><br />
+            2-versiya o‘rtacha (5 kishi): <strong>86.5 ball (A)</strong>
+          </p>
+
+          <div style="border-top:1px solid var(--border);padding-top:12px;">
+            <label for="evaluatorNameInput" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px;">Ishtirokchi F.I.Sh. (yangi baholash qo‘shish):</label>
+            <div style="display:flex;gap:8px;">
+              <input id="evaluatorNameInput" type="text" value="Talaba T6" autocomplete="name" style="flex:1;min-block-size:42px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);" />
+              <button type="button" class="action-btn btn-success" onclick="saveSusParticipant()"><i class="fas fa-plus" aria-hidden="true"></i> Saqlash</button>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <strong style="font-size:0.85rem;">Guruh ishtirokchilari natijalari (<span id="susGroupCount">5</span> nafar · O‘rtacha: <span id="susGroupAvg">86.5</span>):</strong>
+            <ul id="susParticipantsList" style="margin-top:8px;padding-left:18px;font-size:0.85rem;color:var(--muted);"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. WCAG CONTRAST CHECKER & NIELSEN HEURISTICS ==================== -->
+    <section class="section-card" id="sec-wcag" aria-labelledby="h2-wcag">
+      <div class="section-head">
+        <h2 id="h2-wcag"><i class="fas fa-eye" style="color:var(--primary);" aria-hidden="true"></i> 4. Jonli WCAG 2.1 Kontrast Tekshirgich (WebAIM standarti)</h2>
+        <span class="badge badge-pass">Talab: Oddiy matn &ge; 4.5:1 · Yirik matn &ge; 3.0:1</span>
+      </div>
+
+      <div class="contrast-grid">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div>
+            <label for="fgColorInput" style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:6px;">Matn rangi (Foreground):</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="color" id="fgColorPicker" value="#1d4ed8" aria-label="Matn rangini tanlash" oninput="syncContrast('picker')" style="width:48px;height:44px;border:none;cursor:pointer;" />
+              <input type="text" id="fgColorInput" value="#1d4ed8" oninput="syncContrast('text')" style="flex:1;min-block-size:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:monospace;" />
+            </div>
+          </div>
+
+          <div>
+            <label for="bgColorInput" style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:6px;">Fon rangi (Background):</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="color" id="bgColorPicker" value="#f5f7fb" aria-label="Fon rangini tanlash" oninput="syncContrast('picker')" style="width:48px;height:44px;border:none;cursor:pointer;" />
+              <input type="text" id="bgColorInput" value="#f5f7fb" oninput="syncContrast('text')" style="flex:1;min-block-size:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:monospace;" />
+            </div>
+          </div>
+
+          <div style="grid-column:span 2;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="action-btn btn-outline" onclick="setContrastPair('#1d4ed8','#f5f7fb')">Kafedralar.uz Ko‘k Aksent (6.58:1)</button>
+            <button type="button" class="action-btn btn-outline" onclick="setContrastPair('#0f172a','#ffffff')">Asosiy Matn (17.85:1)</button>
+            <button type="button" class="action-btn btn-outline" onclick="setContrastPair('#f5c842','#0a1628')">Bento Hero Tugmasi (11.62:1)</button>
+          </div>
+        </div>
+
+        <div class="contrast-preview" id="contrastPreviewBox" style="background:#f5f7fb;color:#1d4ed8;">
+          <div style="font-size:2.2rem;font-weight:900;" id="contrastRatioText">6.58 : 1</div>
+          <p style="font-size:1rem;font-weight:600;margin:6px 0 12px;">Kafedralar.uz — Ilmiy maqola va KPI ko‘rsatkichlari</p>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;" id="contrastBadges"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. EXTERNAL ONLINE PLATFORMS ==================== -->
+    <section class="section-card" id="sec-external" aria-labelledby="h2-external">
+      <div class="section-head">
+        <h2 id="h2-external"><i class="fas fa-globe" style="color:var(--primary);" aria-hidden="true"></i> 5. Xalqaro Onlayn UI/UX Baholash Saytlari (Figma va Veb uchun)</h2>
+      </div>
+      <div class="ext-grid">
+        <div class="ext-card">
+          <div>
+            <span class="badge badge-info">Figma Prototip Sinovi</span>
+            <h3 style="margin:8px 0 6px;font-size:1.02rem;">Maze.co / Useberry</h3>
+            <p style="font-size:0.84rem;color:var(--muted);">Figma prototip havolasini to‘g‘ridan-to‘g‘ri ulab, talabalarda bosish xaritasi (heatmap) va vazifa vaqtini o‘lchaydigan mashhur sayt.</p>
+          </div>
+          <a href="https://maze.co/" target="_blank" rel="noopener" class="action-btn btn-outline">Maze.co saytini ochish <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+        </div>
+
+        <div class="ext-card">
+          <div>
+            <span class="badge badge-pass">Avtomatik UI/UX Audit</span>
+            <h3 style="margin:8px 0 6px;font-size:1.02rem;">Google PageSpeed / Lighthouse</h3>
+            <p style="font-size:0.84rem;color:var(--muted);">Google’ning rasmiy CWV (LCP, CLS, INP), Accessibility va tugma o‘lchamlari baholash tizimi.</p>
+          </div>
+          <a href="https://pagespeed.web.dev/" target="_blank" rel="noopener" class="action-btn btn-outline">PageSpeed saytini ochish <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+        </div>
+
+        <div class="ext-card">
+          <div>
+            <span class="badge badge-info">WCAG 2.1 Tekshiruvi</span>
+            <h3 style="margin:8px 0 6px;font-size:1.02rem;">WAVE WebAIM &amp; Contrast</h3>
+            <p style="font-size:0.84rem;color:var(--muted);">9-amaliy mashg‘ulot adabiyotlaridagi WCAG 2.1 kontrast (4.5:1) va semantik qulaylik tekshirgichi.</p>
+          </div>
+          <a href="https://webaim.org/resources/contrastchecker/" target="_blank" rel="noopener" class="action-btn btn-outline">WebAIM Contrast <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+        </div>
+
+        <div class="ext-card">
+          <div>
+            <span class="badge badge-pass">SUS Shkalasi Tahlili</span>
+            <h3 style="margin:8px 0 6px;font-size:1.02rem;">MeasuringU / SUS Score</h3>
+            <p style="font-size:0.84rem;color:var(--muted);">SUS 10 ta savoli bo‘yicha foizli (percentile) va A–F darajalarini hisoblovchi xalqaro UX kalkulyator.</p>
+          </div>
+          <a href="https://measuringu.com/sus/" target="_blank" rel="noopener" class="action-btn btn-outline">MeasuringU SUS <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="text-align:center;padding:20px;color:var(--muted);font-size:0.85rem;border-top:1px solid var(--border);">
+    «Kafedralar.uz» Axborot Tizimi — 9-Amaliy Mashg‘ulot UI/UX va Usability Baholash Laboratoriyasi (2026)
+  </footer>
+
+  <!-- Single polite live region for dynamic announcements (modern-web-guidance: accessibility) -->
+  <div class="live-toast" id="liveAnnouncer" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    const SUS_QUESTIONS = [
+      "1. Bu tizimdan tez-tez foydalanishni xohlayman (Ijobiy)",
+      "2. Tizim keraksiz darajada murakkab deb topdim (Salbiy)",
+      "3. Tizimdan foydalanish oson deb o'ylayman (Ijobiy)",
+      "4. Tizimdan foydalanish uchun texnik mutaxassis yordami kerak bo'ladi (Salbiy)",
+      "5. Tizimdagi turli funksiyalar juda yaxshi birlashtirilgan (Ijobiy)",
+      "6. Tizimda nomuvofiqliklar juda ko'p deb o'ylayman (Salbiy)",
+      "7. Ko'pchilik bu tizimdan foydalanishni juda tez o'rganadi deb tasavvur qilaman (Ijobiy)",
+      "8. Tizimdan foydalanish juda noqulay va og'ir tuyuldi (Salbiy)",
+      "9. Tizimdan foydalanishda o'zimni juda ishonchli his qildim (Ijobiy)",
+      "10. Tizimda ishlashni boshlashdan oldin juda ko'p narsani o'rganishim kerak edi (Salbiy)"
+    ];
+
+    const appState = {
+      lhVersion: 2,
+      lhData: {
+        1: [
+          { title: 'Accessibility (WCAG)', score: 81, diff: '4 ta kamchilik topildi', warn: true },
+          { title: 'Best Practices (UX)', score: 96, diff: 'HTTPS & Xavfsizlik', warn: false },
+          { title: 'Performance (Unumdorlik)', score: 83, diff: 'CLS 0.001 · TBT 0 ms', warn: true },
+          { title: 'SEO & Semantika', score: 90, diff: 'Mobil moslashuvchan', warn: false }
+        ],
+        2: [
+          { title: 'Accessibility (WCAG 2.1)', score: 100, diff: '+19 ball (81 → 100)', warn: false },
+          { title: 'Best Practices (UX)', score: 96, diff: 'Yuqori UX standart', warn: false },
+          { title: 'Performance (Unumdorlik)', score: 85, diff: 'CLS 0.001 · TBT 0 ms', warn: false },
+          { title: 'SEO & Semantika', score: 90, diff: 'Mobil moslashuvchan', warn: false }
+        ]
+      },
+      susAnswers: [5, 1, 5, 1, 4, 2, 5, 1, 4, 1], // T1 v2 = 92.5
+      participants: [
+        { name: 'T1 (Dots. R.Rahimov)', score: 92.5 },
+        { name: 'T2 (Katta o\'qit. S.Eshmatov)', score: 85.0 },
+        { name: 'T3 (Dots. D.Mahmudov)', score: 87.5 },
+        { name: 'T4 (Assistent A.Karimov)', score: 82.5 },
+        { name: 'T5 (O\'qit. M.Usmonova)', score: 85.0 }
+      ],
+      timers: {
+        v1: { running: false, start: 0, elapsed: 0, errors: 0, interval: null },
+        v2: { running: false, start: 0, elapsed: 0, errors: 0, interval: null },
+        v3: { running: false, start: 0, elapsed: 0, errors: 0, interval: null }
+      }
+    };
+
+    function announce(msg) {
+      const el = document.getElementById('liveAnnouncer');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._annTimer);
+      window._annTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('dark-mode');
+      announce(document.body.classList.contains('dark-mode') ? "Tungi mavzu yoqildi" : "Yorug' mavzu yoqildi");
+    }
+
+    function setLhVersion(ver) {
+      appState.lhVersion = ver;
+      document.getElementById('btnLhV2').className = ver === 2 ? 'action-btn btn-primary' : 'action-btn btn-outline';
+      document.getElementById('btnLhV1').className = ver === 1 ? 'action-btn btn-primary' : 'action-btn btn-outline';
+      renderLighthouse();
+      announce(ver === 2 ? "2-versiya Google Lighthouse natijalari ko'rsatilmoqda" : "1-versiya Google Lighthouse natijalari ko'rsatilmoqda");
+    }
+
+    function renderLighthouse() {
+      const items = appState.lhData[appState.lhVersion];
+      document.getElementById('lhScoresGrid').innerHTML = items.map(item => `
+        <div class="lh-card">
+          <div class="score-ring ${item.warn ? 'warn' : ''}">${item.score}</div>
+          <h3>${item.title}</h3>
+          <span class="lh-diff">${item.diff}</span>
+        </div>
+      `).join('');
+    }
+
+    // SUS Calculator Logic
+    function computeSusScore(answers) {
+      let sum = 0;
+      for (let i = 0; i < 10; i++) {
+        if (i % 2 === 0) sum += (answers[i] - 1);
+        else sum += (5 - answers[i]);
+      }
+      return sum * 2.5;
+    }
+
+    function getSusGrade(score) {
+      if (score >= 84.1) return { grade: 'A+', label: "A'lo (Best Imaginable)", cls: 'badge-pass' };
+      if (score >= 80.3) return { grade: 'A', label: "Juda yaxshi (Excellent)", cls: 'badge-pass' };
+      if (score >= 68.0) return { grade: 'B', label: "Me'yordan yuqori (Good)", cls: 'badge-info' };
+      if (score >= 51.0) return { grade: 'C/D', label: "Me'yordan past (OK / Poor)", cls: 'badge-warn' };
+      return { grade: 'F', label: "Qoniqarsiz (Awful)", cls: 'badge-fail' };
+    }
+
+    function setSusAnswer(qIdx, val) {
+      appState.susAnswers[qIdx] = val;
+      renderSus();
+    }
+
+    function loadSusPreset(mode) {
+      appState.susAnswers = mode === 'v2'
+        ? [5, 1, 5, 1, 4, 2, 5, 1, 4, 1]
+        : [4, 2, 4, 3, 4, 3, 4, 2, 3, 2];
+      renderSus();
+      announce(mode === 'v2' ? "2-versiya SUS javoblari yuklandi (92.5 ball)" : "1-versiya SUS javoblari yuklandi (67.5 ball)");
+    }
+
+    function saveSusParticipant() {
+      const input = document.getElementById('evaluatorNameInput');
+      const name = input.value.trim() || `Ishtirokchi T${appState.participants.length + 1}`;
+      const score = computeSusScore(appState.susAnswers);
+      appState.participants.push({ name, score });
+      renderSus();
+      announce(`${name} natijasi (${score} ball) guruh jadvaliga qo'shildi!`);
+    }
+
+    function renderSus() {
+      const qHtml = SUS_QUESTIONS.map((q, idx) => {
+        const btns = [1, 2, 3, 4, 5].map(val => `
+          <button
+            type="button"
+            class="sus-rate-btn"
+            aria-pressed="${appState.susAnswers[idx] === val}"
+            aria-label="Savol ${idx + 1} uchun ${val} ball"
+            onclick="setSusAnswer(${idx}, ${val})"
+          >${val}</button>
+        `).join('');
+        return `
+          <div class="sus-question-row">
+            <span class="sus-q-text">${q}</span>
+            <div class="sus-scale" role="group" aria-label="Savol ${idx + 1} bahosi">${btns}</div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('susQuestionsList').innerHTML = qHtml;
+
+      const score = computeSusScore(appState.susAnswers);
+      const info = getSusGrade(score);
+      document.getElementById('susTotalScore').textContent = score.toFixed(1);
+      const badge = document.getElementById('susGradeBadge');
+      badge.className = `badge ${info.cls}`;
+      badge.textContent = `Daraja: ${info.grade} — ${info.label}`;
+
+      const avg = appState.participants.reduce((s, p) => s + p.score, 0) / appState.participants.length;
+      document.getElementById('susGroupCount').textContent = String(appState.participants.length);
+      document.getElementById('susGroupAvg').textContent = avg.toFixed(1);
+      document.getElementById('susParticipantsList').innerHTML = appState.participants
+        .map(p => `<li><strong>${p.name}:</strong> ${p.score.toFixed(1)} ball</li>`)
+        .join('');
+    }
+
+    // Maze-style Task Stopwatch
+    function toggleTaskTimer(taskId) {
+      const t = appState.timers[taskId];
+      if (!t.running) {
+        t.running = true;
+        t.start = performance.now() - t.elapsed * 1000;
+        document.getElementById(`btn-lbl-${taskId}`).textContent = "To'xtatish";
+        t.interval = setInterval(() => {
+          t.elapsed = (performance.now() - t.start) / 1000;
+          document.getElementById(`timer-${taskId}`).textContent = `${t.elapsed.toFixed(1)} s`;
+        }, 100);
+      } else {
+        t.running = false;
+        clearInterval(t.interval);
+        document.getElementById(`btn-lbl-${taskId}`).textContent = "Qayta o'lchash";
+        document.getElementById(`live-res-${taskId}`).innerHTML =
+          `<span class="badge badge-pass">${t.elapsed.toFixed(1)} s (${t.errors} xato)</span>`;
+        announce(`${taskId.toUpperCase()} vazifasi yakunlandi: ${t.elapsed.toFixed(1)} soniya`);
+        t.elapsed = 0;
+      }
+    }
+
+    function addTaskError(taskId) {
+      appState.timers[taskId].errors += 1;
+      document.getElementById(`err-${taskId}`).textContent = String(appState.timers[taskId].errors);
+    }
+
+    // WCAG 2.1 Relative Luminance & Contrast Ratio Calculator
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16)
+      ];
+    }
+
+    function luminance([r, g, b]) {
+      const a = [r, g, b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+    }
+
+    function setContrastPair(fg, bg) {
+      document.getElementById('fgColorPicker').value = fg;
+      document.getElementById('fgColorInput').value = fg;
+      document.getElementById('bgColorPicker').value = bg;
+      document.getElementById('bgColorInput').value = bg;
+      updateContrastView(fg, bg);
+    }
+
+    function syncContrast(source) {
+      if (source === 'picker') {
+        const fg = document.getElementById('fgColorPicker').value;
+        const bg = document.getElementById('bgColorPicker').value;
+        document.getElementById('fgColorInput').value = fg;
+        document.getElementById('bgColorInput').value = bg;
+        updateContrastView(fg, bg);
+      } else {
+        const fg = document.getElementById('fgColorInput').value;
+        const bg = document.getElementById('bgColorInput').value;
+        if (hexToRgb(fg)) document.getElementById('fgColorPicker').value = fg;
+        if (hexToRgb(bg)) document.getElementById('bgColorPicker').value = bg;
+        updateContrastView(fg, bg);
+      }
+    }
+
+    function updateContrastView(fg, bg) {
+      const rgb1 = hexToRgb(fg);
+      const rgb2 = hexToRgb(bg);
+      if (!rgb1 || !rgb2) return;
+      const l1 = luminance(rgb1);
+      const l2 = luminance(rgb2);
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+
+      const box = document.getElementById('contrastPreviewBox');
+      box.style.color = fg;
+      box.style.backgroundColor = bg;
+      document.getElementById('contrastRatioText').textContent = `${ratio.toFixed(2)} : 1`;
+
+      const passAA = ratio >= 4.5;
+      const passAAA = ratio >= 7.0;
+      const passLarge = ratio >= 3.0;
+      document.getElementById('contrastBadges').innerHTML = `
+        <span class="badge ${passAA ? 'badge-pass' : 'badge-fail'}">WCAG AA (4.5:1): ${passAA ? "O'TDI ✔" : "YIQILDI ✕"}</span>
+        <span class="badge ${passAAA ? 'badge-pass' : 'badge-warn'}">WCAG AAA (7.0:1): ${passAAA ? "O'TDI ✔" : "AA daraja"}</span>
+        <span class="badge ${passLarge ? 'badge-pass' : 'badge-fail'}">Yirik matn (3.0:1): ${passLarge ? "O'TDI ✔" : "YIQILDI ✕"}</span>
+      `;
+    }
+
+    function exportFullAuditJson() {
+      const payload = {
+        project: "Kafedralar.uz",
+        date: "2026-12-01",
+        lighthouse_v1: { accessibility: 81, best_practices: 96, performance: 83, seo: 90 },
+        lighthouse_v2: { accessibility: 100, best_practices: 96, performance: 85, seo: 90 },
+        sus_current_score: computeSusScore(appState.susAnswers),
+        sus_participants: appState.participants
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "kafedralar_uz_ui_ux_audit.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      announce("UI/UX baholash natijalari yuklab olindi!");
+    }
+
+    renderLighthouse();
+    renderSus();
+    updateContrastView('#1d4ed8', '#f5f7fb');
+  </script>
+</body>
+</html>

@@ -34,6 +34,7 @@ class AutoLogoutIdleMiddleware:
             or path.startswith('/logout')
             or path.startswith('/google/')
             or path.startswith('/registratsiya')
+            or path.startswith('/parolni-tiklash')
         ):
             return self.get_response(request)
 

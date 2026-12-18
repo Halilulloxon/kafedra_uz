@@ -71,7 +71,7 @@
                 <span class="hp-video-play"><i class="fas fa-play"></i></span>
                 <div class="hp-video-info">
                     <span class="hp-label">🔥 So'nggi dars</span>
-                    <h3>{{ vid.nomi }}</h3>
+                    <h2>{{ vid.nomi }}</h2>
                     <span>{{ vid.muallif.ism }} {{ vid.muallif.familiya }} · {{ vid.sana|date:"d/m/Y" }}</span>
                 </div>
             </a>
@@ -93,7 +93,7 @@
                     {% endfor %}
                 </div>
                 <div>
-                    <h3 class="hp-tile-title">Kutubxona</h3>
+                    <h2 class="hp-tile-title">Kutubxona</h2>
                     <p class="hp-tile-text">So'nggi darslik va qo'llanmalar.</p>
                     <span class="hp-tile-link">Ochish →</span>
                 </div>
@@ -107,7 +107,7 @@
                 <div class="hp-teacher-ava">
                     {% if oqituvchi.image %}<img src="{{ oqituvchi.get_image_url }}" alt="{{ oqituvchi }}">{% else %}👨‍🎓{% endif %}
                 </div>
-                <h3 class="hp-tile-title">{{ oqituvchi.ism }} {{ oqituvchi.familiya }}</h3>
+                <h2 class="hp-tile-title">{{ oqituvchi.ism }} {{ oqituvchi.familiya }}</h2>
                 <p class="hp-tile-text">{{ oqituvchi.kafedra|default:"Kafedra ko'rsatilmagan" }}</p>
                 <span class="pp-badge">{{ oqituvchi.ishlar_soni }} ta ilmiy ish</span>
             </a>
@@ -116,7 +116,7 @@
 
             <!-- Tezkor havolalar -->
             <section class="hp-tile hp-reveal">
-                <h3 class="hp-tile-title">Tezkor o'tish</h3>
+                <h2 class="hp-tile-title">Tezkor o'tish</h2>
                 <div class="hp-links">
                     <a class="hp-link" href="{% url 'book' %}"><i class="fas fa-book"></i> Kitoblar</a>
                     <a class="hp-link" href="{% url 'article' %}"><i class="fas fa-file-alt"></i> Maqolalar</a>
