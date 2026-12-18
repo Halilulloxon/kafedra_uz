@@ -1,7 +1,7 @@
 {% extends "app/base_prorektor.html" %}
 {% load static %}
 
-{% block title %}Universitet O'quv Ishlari - Kafedralar.uz{% endblock %}
+{% block title %}Universitet Uslubiy Ishlari - Kafedralar.uz{% endblock %}
 
 {% block content %}
 <!-- Content -->
@@ -12,7 +12,7 @@
                 <div class="content-header-left col-12 mb-2">
                     <div class="d-flex flex-wrap align-items-center justify-content-between">
                         <div>
-                            <h3 class="content-header-title mb-0 text-bold-700"><i class="fas fa-book-open text-danger mr-1"></i> Universitet O'quv Ishlari</h3>
+                            <h3 class="content-header-title mb-0 text-bold-700"><i class="fas fa-book-open text-danger mr-1"></i> Universitet Uslubiy Ishlari</h3>
                             <small class="text-muted">Universitet bo'yicha barcha darsliklar, qo'llanmalar va uslubiy ishlar monitoringi</small>
                         </div>
                         <div>
@@ -37,7 +37,7 @@
                         </div>
                         <div>
                             <span class="badge badge-pill badge-light px-3 py-2 border font-small-3 shadow-sm" style="background:#f8fafc; color:#334155; font-weight:600;">
-                                <i class="fas fa-book text-success mr-1"></i> Jami: <strong class="text-success">{{ maqola|length }}</strong> ta o'quv ishi
+                                <i class="fas fa-book text-success mr-1"></i> Jami: <strong class="text-success">{{ maqola|length }}</strong> ta uslubiy ish
                             </span>
                         </div>
                     </div>
@@ -142,7 +142,7 @@
                                     <th style="width: 50px;">T/R</th>
                                     <th>Fakultet</th>
                                     <th>Kafedra</th>
-                                    <th>O'quv ishi turi</th>
+                                    <th>Uslubiy ish turi</th>
                                     <th>Nomi</th>
                                     <th>Haqida</th>
                                     <th>Muallif</th>
@@ -168,7 +168,7 @@
                                     <td style="text-align:center;">
                                         {% if m.get_fayl_url %}
                                         <a href="{{ m.get_fayl_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm font-small-2" style="font-weight:600;">
-                                            <i class="fas fa-file-download mr-1"></i> Yuklab olish
+                                            <i class="fas fa-file-download mr-1"></i> {% if m.yuklab_olish %}Yuklab olish{% else %}Ko'rish{% endif %}
                                         </a>
                                         {% else %}
                                         <span class="badge badge-pill badge-light text-muted px-2 py-1 font-small-2">

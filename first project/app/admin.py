@@ -89,7 +89,7 @@ class oquvIshlariAdmin(admin.ModelAdmin):
     list_display = ('id', 'nomi_display', 'muallif', 'sana', 'file_preview', 'public_badge', 'tahrirlash_tugmasi')
     list_display_links = ('id', 'nomi_display')
     search_fields = ('nomi', 'haqida', 'muallif__ism', 'muallif__familiya')
-    list_filter = ('turi', 'sana', 'foreveryone')
+    list_filter = ('turi', 'sana', 'foreveryone', 'yuklab_olish')
     date_hierarchy = 'sana'
     list_per_page = 25
 
@@ -126,7 +126,7 @@ class ilmiy_ishlariAdmin(admin.ModelAdmin):
     list_display = ('id', 'nomi_display', 'muallif', 'sana', 'file_preview', 'public_badge', 'tahrirlash_tugmasi')
     list_display_links = ('id', 'nomi_display')
     search_fields = ('nomi', 'haqida', 'muallif__ism', 'muallif__familiya', 'dgu_raqami', 'maqola_link')
-    list_filter = ('turi', 'kategoriya', 'sana', 'foreveryone')
+    list_filter = ('turi', 'kategoriya', 'sana', 'foreveryone', 'yuklab_olish')
     date_hierarchy = 'sana'
     list_per_page = 25
 

@@ -185,7 +185,7 @@
                     <div class="col-lg-8 col-12">
                         <div class="card shadow-sm stat-card">
                             <div class="card-header bg-transparent border-bottom">
-                                <h4 class="card-title text-bold-700" data-i18n="faculty_comparison">Fakultetlar kesimida Ilmiy va O'quv ishlari</h4>
+                                <h4 class="card-title text-bold-700" data-i18n="faculty_comparison">Fakultetlar kesimida Ilmiy va Uslubiy ishlar</h4>
                             </div>
                             <div class="card-body">
                                 <div id="facultyComparisonChart" style="min-height: 350px;"></div>
@@ -338,7 +338,7 @@
                                                 <th class="text-center" data-i18n="teachers_count">O'qituvchilar</th>
                                                 <th class="text-center">Scopus / WoS</th>
                                                 <th class="text-center" data-i18n="articles_col">Ilmiy maqolalar</th>
-                                                <th class="text-center" data-i18n="books_col">O'quv ishlari</th>
+                                                <th class="text-center" data-i18n="books_col">Uslubiy ishlar</th>
                                                 <th class="text-center" data-i18n="total_col">Jami</th>
                                                 <th class="text-center" style="width: 150px;">Hisobot</th>
                                             </tr>
@@ -427,7 +427,7 @@
                                                 <th class="text-center">O'qituvchilar</th>
                                                 <th class="text-center">Scopus / WoS</th>
                                                 <th class="text-center">Ilmiy maqolalar</th>
-                                                <th class="text-center">O'quv ishlari</th>
+                                                <th class="text-center">Uslubiy ishlar</th>
                                                 <th class="text-center">Jami</th>
                                                 <th class="text-center" style="width: 140px;">Amallar</th>
                                             </tr>
@@ -538,7 +538,7 @@
                             <i class="fas fa-graduation-cap mr-1"></i> Ilmiy ishlari
                         </a>
                         <a id="prOquvLink" href="#" class="btn btn-sm btn-outline-info rounded-pill px-3 shadow-sm font-weight-bold">
-                            <i class="fas fa-book mr-1"></i> O'quv ishlari
+                            <i class="fas fa-book mr-1"></i> Uslubiy ishlar
                         </a>
                     </div>
                 </div>
@@ -563,7 +563,7 @@
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.45.1/dist/apexcharts.min.js"></script>
 <script>
     // Ma'lumotlar sahifaga json_script orqali qo'yiladi — shunda nomdagi
-    // apostrof ("O'quv ishlari") skriptni buzmaydi.
+    // apostrof ("Uslubiy ishlar") skriptni buzmaydi.
     function jsonOqi(id) {
         var el = document.getElementById(id);
         return el ? JSON.parse(el.textContent) : [];
@@ -578,7 +578,7 @@
                 logout: "Chiqish",
                 prorektor_dashboard: "Universitet Dashboard",
                 univ_articles: "Ilmiy ishlar",
-                univ_books: "O'quv ishlari",
+                univ_books: "Uslubiy ishlar",
                 professors_list: "O'qituvchilar",
                 public_articles: "Ommaviy Maqolalar",
                 public_books: "Kutubxona",
@@ -593,14 +593,14 @@
                 oak_articles: "OAK & Xalqaro Maqolalar",
                 textbooks_count: "Darslik & O'quv qo'llanmalar",
                 videos_count: "Video Darslar",
-                faculty_comparison: "Fakultetlar kesimida Ilmiy va O'quv ishlari",
+                faculty_comparison: "Fakultetlar kesimida Ilmiy va Uslubiy ishlar",
                 work_distribution: "Ishlar taqsimoti",
                 monthly_dynamics: "Universitet bo'yicha oylik nashr dinamikasi (2026)",
                 faculties_table_title: "Fakultetlar va Dekanatlar Bo'yicha Tahliliy Jadval",
                 faculty_name: "Fakultet nomi",
                 dekan_name: "Dekan",
                 articles_col: "Ilmiy maqolalar",
-                books_col: "O'quv ishlari",
+                books_col: "Uslubiy ishlar",
                 total_col: "Jami",
                 no_data: "Ma'lumotlar mavjud emas"
             },
@@ -612,7 +612,7 @@
                 logout: "Выход",
                 prorektor_dashboard: "Дашборд Университета",
                 univ_articles: "Научные работы",
-                univ_books: "Учебные работы",
+                univ_books: "Методические работы",
                 professors_list: "Преподаватели",
                 public_articles: "Публичные статьи",
                 public_books: "Библиотека",
@@ -634,7 +634,7 @@
                 faculty_name: "Название факультета",
                 dekan_name: "Декан",
                 articles_col: "Научные статьи",
-                books_col: "Учебные работы",
+                books_col: "Методические работы",
                 total_col: "Итого",
                 no_data: "Нет данных"
             },
@@ -646,7 +646,7 @@
                 logout: "Logout",
                 prorektor_dashboard: "University Dashboard",
                 univ_articles: "Scientific Works",
-                univ_books: "Educational Works",
+                univ_books: "Methodological Works",
                 professors_list: "Faculty Members",
                 public_articles: "Public Articles",
                 public_books: "Library",
@@ -661,14 +661,14 @@
                 oak_articles: "Peer-Reviewed & International",
                 textbooks_count: "Textbooks & Manuals",
                 videos_count: "Video Lectures",
-                faculty_comparison: "Research & Academic Works by Faculty",
+                faculty_comparison: "Research & Methodological Works by Faculty",
                 work_distribution: "Work Distribution",
                 monthly_dynamics: "Monthly Publication Trend (2026)",
                 faculties_table_title: "Analytical Summary by Faculty",
                 faculty_name: "Faculty Name",
                 dekan_name: "Dean",
                 articles_col: "Research Articles",
-                books_col: "Academic Works",
+                books_col: "Methodological Works",
                 total_col: "Total",
                 no_data: "No data available"
             }
@@ -684,7 +684,7 @@
                 chart: { type: 'bar', height: 350, toolbar: { show: true } },
                 series: [
                     { name: "Ilmiy maqolalar", data: facultyArticles },
-                    { name: "O'quv ishlari", data: facultyBooks }
+                    { name: "Uslubiy ishlar", data: facultyBooks }
                 ],
                 xaxis: {
                     categories: facultyLabels.length > 0 ? facultyLabels : ["Fakultetlar"],
@@ -702,7 +702,7 @@
             const donutOptions = {
                 chart: { type: 'donut', height: 350 },
                 series: [{{ scopuslar_soni }}, {{ maqolalar_soni }}, {{ tezislar_soni }}, {{ oquv_soni }}, {{ video_soni }}],
-                labels: ['Scopus', 'Maqolalar', 'Tezislar', "O'quv ishlari", 'Videolar'],
+                labels: ['Scopus', 'Maqolalar', 'Tezislar', "Uslubiy ishlar", 'Videolar'],
                 colors: ['#6f42c1', '#007bff', '#17a2b8', '#28a745', '#dc3545'],
                 legend: { position: 'bottom' },
                 responsive: [{ breakpoint: 480, options: { chart: { width: 300 }, legend: { position: 'bottom' } } }]
@@ -717,7 +717,7 @@
                 chart: { type: 'area', height: 300, toolbar: { show: false } },
                 series: [
                     { name: "Ilmiy ishlar", data: monthlyI },
-                    { name: "O'quv ishlari", data: monthlyO }
+                    { name: "Uslubiy ishlar", data: monthlyO }
                 ],
                 xaxis: { categories: ["Yan", "Fev", "Mar", "Apr", "May", "Iyun", "Iyul", "Avg", "Sen", "Okt", "Noy", "Dek"] },
                 colors: ['#007bff', '#28a745'],

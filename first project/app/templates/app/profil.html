@@ -74,7 +74,7 @@
                                     <i class="fas fa-plus-circle mr-1"></i> + Ilmiy Ish Qo'shish
                                 </a>
                                 <a href="{% url 'qoshish' user_id=foydalanuvchi.id %}" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm" style="font-weight:600;">
-                                    <i class="fas fa-book-medical mr-1"></i> + O'quv Ishi Qo'shish
+                                    <i class="fas fa-book-medical mr-1"></i> + Uslubiy Ish Qo'shish
                                 </a>
                                 <a href="{% url 'qoshish_video' user_id=foydalanuvchi.id %}" class="btn btn-danger btn-sm rounded-pill px-3 shadow-sm" style="font-weight:600;">
                                     <i class="fas fa-video mr-1"></i> + Video Dars Qo'shish
@@ -83,7 +83,7 @@
                                     <i class="fas fa-list-alt mr-1"></i> Ilmiy Ishlarim
                                 </a>
                                 <a href="{% url 'oquv_ishlari' user_id=foydalanuvchi.id %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" style="background:#fff; border-color:#cbd5e1; color:#334155; font-weight:600;">
-                                    <i class="fas fa-book-open mr-1"></i> O'quv Ishlarim
+                                    <i class="fas fa-book-open mr-1"></i> Uslubiy Ishlarim
                                 </a>
                             </div>
                         </div>
@@ -126,7 +126,7 @@
                                 <div class="media d-flex">
                                     <div class="media-body text-left">
                                         <h2 class="text-white text-bold-700 mb-0">{{ oquv_soni }}</h2>
-                                        <span data-i18n="stat_books">O'quv ishlari</span>
+                                        <span data-i18n="stat_books">Uslubiy ishlar</span>
                                     </div>
                                     <div class="align-self-center"><i class="fas fa-book-open font-large-2 text-white"></i></div>
                                 </div>
@@ -235,7 +235,7 @@
                     <div class="col-lg-8 col-12">
                         <div class="card shadow-sm stat-card">
                             <div class="card-header bg-transparent border-bottom">
-                                <h4 class="card-title text-bold-700" data-i18n="chart_monthly_title">Oylar bo'yicha ilmiy va o'quv ishlari faolligi (2026)</h4>
+                                <h4 class="card-title text-bold-700" data-i18n="chart_monthly_title">Oylar bo'yicha ilmiy va uslubiy ishlar faolligi (2026)</h4>
                             </div>
                             <div class="card-body">
                                 <div id="teacherMonthlyChart" style="min-height: 320px;"></div>
@@ -268,7 +268,7 @@
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.45.1/dist/apexcharts.min.js"></script>
 <script>
     // Ma'lumotlar sahifaga json_script orqali qo'yiladi — shunda nomdagi
-    // apostrof ("O'quv ishlari") skriptni buzmaydi.
+    // apostrof ("Uslubiy ishlar") skriptni buzmaydi.
     function jsonOqi(id) {
         var el = document.getElementById(id);
         return el ? JSON.parse(el.textContent) : [];
@@ -282,13 +282,13 @@
                 edit_profile: "Tahrirlash",
                 logout: "Chiqish",
                 profile_menu: "Profil",
-                edu_works_menu: "O'quv ishlari",
+                edu_works_menu: "Uslubiy ishlar",
                 sci_works_menu: "Ilmiy ishlar",
                 video_lessons_menu: "Video darslar",
                 all_teachers_menu: "Barcha O'qituvchilar",
                 stat_articles: "OAK Maqolalar",
                 stat_scopus: "Scopus / WoS",
-                stat_books: "O'quv ishlari",
+                stat_books: "Uslubiy ishlar",
                 stat_total: "Jami Nashrlar",
                 profile_details_title: "O'qituvchi Profil Ma'lumotlari",
                 faculty_label: "Fakultet:",
@@ -298,7 +298,7 @@
                 edit_profile_btn: "Profilni tahrirlash",
                 kpi_tasks_title: "🎯 Kafedra Mudiri Belgilagan Talablar va Reja Bajarilishi",
                 no_tasks_notice: "Hozirda kafedrangiz tomonidan faol talablar kiritilmagan.",
-                chart_monthly_title: "Oylar bo'yicha ilmiy va o'quv ishlari faolligi (2026)",
+                chart_monthly_title: "Oylar bo'yicha ilmiy va uslubiy ishlar faolligi (2026)",
                 chart_distribution_title: "Nashrlar tuzilishi"
             },
             ru: {
@@ -308,13 +308,13 @@
                 edit_profile: "Редактировать",
                 logout: "Выход",
                 profile_menu: "Профиль",
-                edu_works_menu: "Учебные работы",
+                edu_works_menu: "Методические работы",
                 sci_works_menu: "Научные работы",
                 video_lessons_menu: "Видеоуроки",
                 all_teachers_menu: "Все преподаватели",
                 stat_articles: "Статьи ВАК",
                 stat_scopus: "Scopus / WoS",
-                stat_books: "Учебные работы",
+                stat_books: "Методические работы",
                 stat_total: "Всего публикаций",
                 profile_details_title: "Данные Профиля Преподавателя",
                 faculty_label: "Факультет:",
@@ -334,13 +334,13 @@
                 edit_profile: "Edit Profile",
                 logout: "Logout",
                 profile_menu: "Profile",
-                edu_works_menu: "Educational Works",
+                edu_works_menu: "Methodological Works",
                 sci_works_menu: "Scientific Works",
                 video_lessons_menu: "Video Lessons",
                 all_teachers_menu: "All Faculty Members",
                 stat_articles: "Peer-Reviewed Articles",
                 stat_scopus: "Scopus / WoS",
-                stat_books: "Academic Works",
+                stat_books: "Methodological Works",
                 stat_total: "Total Publications",
                 profile_details_title: "Faculty Profile Details",
                 faculty_label: "Faculty:",
@@ -364,7 +364,7 @@
                 chart: { type: 'area', height: 320, toolbar: { show: false } },
                 series: [
                     { name: "Ilmiy ishlar", data: monthlyI },
-                    { name: "O'quv ishlari", data: monthlyO }
+                    { name: "Uslubiy ishlar", data: monthlyO }
                 ],
                 xaxis: { categories: ["Yan", "Fev", "Mar", "Apr", "May", "Iyun", "Iyul", "Avg", "Sen", "Okt", "Noy", "Dek"] },
                 colors: ['#007bff', '#28a745'],
@@ -379,7 +379,7 @@
             const donutOptions = {
                 chart: { type: 'donut', height: 320 },
                 series: [{{ scopuslar_soni }}, {{ maqolalar_soni }}, {{ oquv_soni }}],
-                labels: ['Scopus / WoS', 'OAK Maqolalar', "O'quv ishlari"],
+                labels: ['Scopus / WoS', 'OAK Maqolalar', "Uslubiy ishlar"],
                 colors: ['#ffc107', '#007bff', '#28a745'],
                 legend: { position: 'bottom' }
             };

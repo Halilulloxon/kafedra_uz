@@ -154,6 +154,11 @@
                                     <td class="text-bold-600 text-muted">{{ forloop.counter }}</td>
                                     <td>
                                         <span class="badge badge-pill badge-primary font-small-2 px-2 py-1" style="font-weight:600;">{{ item.turi }}</span>
+                                        {% if item.foreveryone %}
+                                        <br><span class="badge badge-pill badge-success font-small-1 mt-1"><i class="fas fa-globe mr-1"></i>Ommaviy</span>
+                                        {% else %}
+                                        <br><span class="badge badge-pill badge-light border text-muted font-small-1 mt-1"><i class="fas fa-lock mr-1"></i>Shaxsiy</span>
+                                        {% endif %}
                                         {% if item.dgu_raqami %}
                                         <br><span class="badge badge-pill badge-info font-small-1 mt-1" style="font-size:10.5px; font-weight:600;"><i class="fas fa-certificate mr-1"></i>{{ item.dgu_raqami }}</span>
                                         {% endif %}

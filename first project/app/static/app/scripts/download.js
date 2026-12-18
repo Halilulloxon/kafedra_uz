@@ -309,7 +309,7 @@ function buildExcelWorkbook(table) {
         const excelHeaders = ["T/R"];
         if (hasFakultet) excelHeaders.push("Fakultet");
         if (hasKafedra) excelHeaders.push("Kafedra");
-        excelHeaders.push("O'quv ishi turi");
+        excelHeaders.push("Uslubiy ish turi");
         excelHeaders.push("Ish nomi");
         excelHeaders.push("Haqida / Izoh");
         excelHeaders.push("Muallif(lar)");

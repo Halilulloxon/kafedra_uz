@@ -79,9 +79,11 @@
                                 <a href="{{ kitob.get_fayl_url }}" target="_blank" class="read-btn">
                                     <i class="fas fa-book-reader"></i> <span data-i18n="read">O'qish</span>
                                 </a>
+                                {% if kitob.yuklab_olish or foydalanuvchi.id == kitob.muallif_id %}
                                 <a href="{{ kitob.get_fayl_url }}" download class="download-btn">
                                     <i class="fas fa-download"></i> <span data-i18n="download">Yuklab olish</span>
                                 </a>
+                                {% endif %}
                             </div>
                         </div>
                     </article>

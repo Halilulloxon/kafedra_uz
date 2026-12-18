@@ -1,7 +1,7 @@
 {% extends "app/base_oqituvchi.html" %}
 {% load static %}
 
-{% block title %}{% if t_id == 1 or t_id == '1' %}Ilmiy Ishni Tahrirlash{% else %}O‘quv Ishini Tahrirlash{% endif %} — Kafedralar.uz{% endblock %}
+{% block title %}{% if t_id == 1 or t_id == '1' %}Ilmiy Ishni Tahrirlash{% else %}Uslubiy Ishni Tahrirlash{% endif %} — Kafedralar.uz{% endblock %}
 
 {% block extra_head %}
 <meta name="description" content="Modern admin is super flexible, powerful, clean &amp; modern responsive bootstrap 4 admin template with unlimited possibilities with bitcoin dashboard.">
@@ -45,7 +45,7 @@
                     <div class="col-md-12">
                         <div class="card">
                             <div class="card-header">
-                                <h4 class="card-title">{% if t_id == 1 or t_id == '1' %}<i class="fas fa-graduation-cap text-primary mr-1"></i> Ilmiy Ishni Tahrirlash{% else %}<i class="fas fa-book-open text-success mr-1"></i> O‘quv Ishini Tahrirlash{% endif %}</h4>
+                                <h4 class="card-title">{% if t_id == 1 or t_id == '1' %}<i class="fas fa-graduation-cap text-primary mr-1"></i> Ilmiy Ishni Tahrirlash{% else %}<i class="fas fa-book-open text-success mr-1"></i> Uslubiy Ishni Tahrirlash{% endif %}</h4>
                                 <a class="heading-elements-toggle"><i class="fas fa-ellipsis-h font-medium-3"></i></a>
                                 <div class="heading-elements">
                                     <ul class="list-inline mb-0">
@@ -61,41 +61,62 @@
                                 <div class="card-body">
                                     <form method="POST" enctype="multipart/form-data" action="{% url 'tahrirlash_ilmiy' i_id=ilmiy.id t_id=t_id user_id=foydalanuvchi.id %}" class="form form-horizontal striped-labels form-bordered">
                                         {% csrf_token %}
+                                        {% if form.errors %}
+                                        <div class="alert alert-danger mb-3" role="alert" style="border-radius: 10px;">
+                                            <strong><i class="fas fa-exclamation-triangle mr-1"></i> Ma'lumotlarni saqlashda xatolik:</strong>
+                                            <ul class="mb-0 mt-1 pl-3">
+                                                {% for field in form %}
+                                                    {% for err in field.errors %}
+                                                    <li><strong>{{ field.label }}:</strong> {{ err }}</li>
+                                                    {% endfor %}
+                                                {% endfor %}
+                                                {% for err in form.non_field_errors %}
+                                                <li>{{ err }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                        {% endif %}
                                         <div class="form-body">
                                             <div class="form-group row">
                                                 <label class="col-md-3 label-control">Turi</label>
                                                 <div class="col-md-9">
                                                     {{ form.turi }}
+                                                    {% if form.turi.errors %}<div class="text-danger small mt-1">{{ form.turi.errors|join:", " }}</div>{% endif %}
                                                 </div>
                                             </div>
                                             <div class="form-group row">
                                                 <label class="col-md-3 label-control">Nomi</label>
                                                 <div class="col-md-9">
                                                     {{ form.nomi }}
+                                                    {% if form.nomi.errors %}<div class="text-danger small mt-1">{{ form.nomi.errors|join:", " }}</div>{% endif %}
                                                 </div>
                                             </div>
                                             <div class="form-group row">
                                                 <label class="col-md-3 label-control">Haqida</label>
                                                 <div class="col-md-9">
                                                     {{ form.haqida }}
+                                                    {% if form.haqida.errors %}<div class="text-danger small mt-1">{{ form.haqida.errors|join:", " }}</div>{% endif %}
                                                 </div>
                                             </div>
                                             <div class="form-group row">
                                                 <label class="col-md-3 label-control">Muallif</label>
                                                 <div class="col-md-9">
                                                     {{ form.muallif }}
+                                                    {% if form.muallif.errors %}<div class="text-danger small mt-1">{{ form.muallif.errors|join:", " }}</div>{% endif %}
                                                 </div>
                                             </div>
                                             <div class="form-group row">
                                                 <label class="col-md-3 label-control">Ish mualliflari</label>
                                                 <div class="col-md-9">
                                                     <div class="tag-input-wrapper" data-name="ish_mualliflari" data-value="{{ form.ish_mualliflari.value|default:'' }}" data-placeholder="Ism kiriting va Enter bosing..."></div>
+                                                    {% if form.ish_mualliflari.errors %}<div class="text-danger small mt-1">{{ form.ish_mualliflari.errors|join:", " }}</div>{% endif %}
                                                 </div>
                                             </div>
                                             <div class="form-group row">
                                                 <label class="col-md-3 label-control">Sana</label>
                                                 <div class="col-md-9">
                                                     {{ form.sana }}
+                                                    {% if form.sana.errors %}<div class="text-danger small mt-1">{{ form.sana.errors|join:", " }}</div>{% endif %}
                                                 </div>
                                             </div>
                                             {% if t_id == 1 %}
@@ -103,20 +124,23 @@
                                                 <label class="col-md-3 label-control">Kategoriya</label>
                                                 <div class="col-md-9">
                                                     {{ form.kategoriya }}
+                                                    {% if form.kategoriya.errors %}<div class="text-danger small mt-1">{{ form.kategoriya.errors|join:", " }}</div>{% endif %}
                                                     <small id="kategoriya_hint" class="form-text text-muted mt-1"></small>
                                                 </div>
                                             </div>
-                                            <div class="form-group row" id="dgu_raqami_row" style="display: none;">
+                                            <div class="form-group row" id="dgu_raqami_row" style="display: {% if form.dgu_raqami.errors %}flex{% else %}none{% endif %};">
                                                 <label class="col-md-3 label-control">DGU / Guvohnoma raqami</label>
                                                 <div class="col-md-9">
                                                     {{ form.dgu_raqami }}
+                                                    {% if form.dgu_raqami.errors %}<div class="text-danger small mt-1">{{ form.dgu_raqami.errors|join:", " }}</div>{% endif %}
                                                     <small class="form-text text-muted">EHM guvohnoma yoki patent ro'yxatdan o'tgan rasmiy raqami</small>
                                                 </div>
                                             </div>
-                                            <div class="form-group row" id="maqola_link_row" style="display: none;">
+                                            <div class="form-group row" id="maqola_link_row" style="display: {% if form.maqola_link.errors %}flex{% else %}none{% endif %};">
                                                 <label class="col-md-3 label-control">Maqola havolasi (DOI / Link)</label>
                                                 <div class="col-md-9">
                                                     {{ form.maqola_link }}
+                                                    {% if form.maqola_link.errors %}<div class="text-danger small mt-1">{{ form.maqola_link.errors|join:", " }}</div>{% endif %}
                                                     <small class="form-text text-muted">Scopus / maqolaning rasmiy internet havolasi yoki DOI manzili</small>
                                                 </div>
                                             </div>
@@ -126,6 +150,7 @@
                                                 <label class="col-md-3 label-control">Betlar soni</label>
                                                 <div class="col-md-9">
                                                     {{ form.betlar_soni }}
+                                                    {% if form.betlar_soni.errors %}<div class="text-danger small mt-1">{{ form.betlar_soni.errors|join:", " }}</div>{% endif %}
                                                 </div>
                                             </div>
                                             {% endif %}
@@ -133,6 +158,7 @@
                                                 <label class="col-md-3 label-control">Fayl</label>
                                                 <div class="col-md-9">
                                                     {{ form.fayl }}
+                                                    {% if form.fayl.errors %}<div class="text-danger small mt-1">{{ form.fayl.errors|join:", " }}</div>{% endif %}
                                                     {% if ilmiy.fayl %}
                                                     <div class="current-file">
                                                         📎 Joriy fayl: <a href="{{ ilmiy.get_fayl_url }}" target="_blank">{{ ilmiy.fayl.name }}</a>
@@ -142,9 +168,18 @@
                                             </div>
 
                                             <div class="form-group row">
-                                                <label class="col-md-3 label-control">Hamma uchun</label>
+                                                <label class="col-md-3 label-control" for="id_foreveryone">Hamma uchun</label>
                                                 <div class="col-md-9">
                                                     {{ form.foreveryone }}
+                                                    <small class="form-text text-muted">Belgilansa, ish saytning umumiy «{% if t_id == 1 %}Ilmiy ishlar{% else %}Uslubiy ishlar{% endif %}» sahifasida hammaga ko'rinadi.</small>
+                                                </div>
+                                            </div>
+
+                                            <div class="form-group row">
+                                                <label class="col-md-3 label-control" for="id_yuklab_olish">Yuklab olishga ruxsat</label>
+                                                <div class="col-md-9">
+                                                    {{ form.yuklab_olish }}
+                                                    <small class="form-text text-muted">Belgilansa, boshqalar faylni yuklab olishi mumkin. Belgilanmasa, fayl faqat saytda o'qish uchun ochiladi.</small>
                                                 </div>
                                             </div>
                                             {% if t_id == 0 %}
@@ -216,7 +251,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // EHM / Patent -> DGU raqami
         if (dguRow) {
-            if (val.includes('ehm') || val.includes('patent') || val.includes('guvohnoma')) {
+            var hasDguErr = dguRow.querySelector('.text-danger');
+            if (hasDguErr || val.includes('ehm') || val.includes('patent') || val.includes('guvohnoma')) {
                 dguRow.style.display = 'flex';
             } else {
                 dguRow.style.display = 'none';
@@ -225,7 +261,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Scopus / Maqola / Tezis -> Havola (link)
         if (linkRow) {
-            if (val.includes('scopus') || val.includes('maqola') || val.includes('tezis')) {
+            var hasLinkErr = linkRow.querySelector('.text-danger');
+            if (hasLinkErr || val.includes('scopus') || val.includes('maqola') || val.includes('tezis')) {
                 linkRow.style.display = 'flex';
             } else {
                 linkRow.style.display = 'none';

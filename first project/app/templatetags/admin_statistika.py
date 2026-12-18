@@ -40,7 +40,7 @@ def kafedra_statistikasi():
             'manzil': reverse('admin:app_foydalanuvchilar_changelist'),
         },
         {
-            'nom': "O'quv ishlari",
+            'nom': 'Uslubiy ishlar',
             'son': oquvIshlari.objects.count(),
             'ikona': 'fa-book',
             'manzil': reverse('admin:app_oquvishlari_changelist'),

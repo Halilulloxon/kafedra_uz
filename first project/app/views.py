@@ -3,9 +3,11 @@ Definition of views.
 """
 
 import time
+import mimetypes
 from datetime import datetime
 from functools import wraps
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.shortcuts import render, get_object_or_404,redirect
 from django.http import HttpRequest
 from .forms import IlmiyForm, Oquv, OquvForm , VideoForm, KafedraTalablariForm
@@ -165,6 +167,7 @@ def _deduplicate_works(works, current_user_id=None):
                 existing.dgu_raqami = item.dgu_raqami
             if not getattr(existing, 'fayl', None) and getattr(item, 'fayl', None):
                 existing.fayl = item.fayl
+                existing.yuklab_olish = getattr(item, 'yuklab_olish', False)
             if getattr(item, 'foreveryone', False):
                 existing.foreveryone = True
             if not getattr(existing, 'haqida', None) and getattr(item, 'haqida', None):
@@ -187,6 +190,7 @@ def _deduplicate_works(works, current_user_id=None):
                     item.dgu_raqami = existing.dgu_raqami
                 if not getattr(item, 'fayl', None) and getattr(existing, 'fayl', None):
                     item.fayl = existing.fayl
+                    item.yuklab_olish = getattr(existing, 'yuklab_olish', False)
                 if getattr(existing, 'foreveryone', False):
                     item.foreveryone = True
                 if 'scopus' in (getattr(existing, 'turi', '') or '').lower():
@@ -1391,6 +1395,8 @@ def qoshish_oquv(request, user_id):
     if request.method == "POST":
         try:
             turi = (request.POST.get("turi") or '').strip()
+            for ch in ('\u2018', '\u2019', "'"):
+                turi = turi.replace(ch, '`')
             nomi = (request.POST.get("nomi") or '').strip()
             haqida = request.POST.get("haqida")
             sana_raw = (request.POST.get("sana") or '').strip()
@@ -1399,6 +1405,7 @@ def qoshish_oquv(request, user_id):
             fayl = request.FILES.get("fayl")
             muallif = foydalanuvchi
             foreveryone = request.POST.get("foreveryone") == "on"
+            yuklab_olish = request.POST.get("yuklab_olish") == "on"
             image = request.FILES.get("image")
 
             # Xavfsiz sana tekshiruvi (Date validation)
@@ -1448,7 +1455,7 @@ def qoshish_oquv(request, user_id):
                 owner_name = f"{existing_item.muallif.familiya} {existing_item.muallif.ism}".strip() if existing_item.muallif else "hamkasbingiz"
                 messages.info(
                     request,
-                    f"Ushbu o'quv ishi kafedrada allaqachon mavjud ({owner_name} tomonidan yuklangan). "
+                    f"Ushbu uslubiy ish kafedrada allaqachon mavjud ({owner_name} tomonidan yuklangan). "
                     f"Siz unga hammuallif sifatida muvaffaqiyatli biriktirildingiz!"
                 )
                 return redirect('oquv_ishlari', user_id=user_id)
@@ -1456,10 +1463,10 @@ def qoshish_oquv(request, user_id):
             yangi = oquvIshlari(
                 turi=turi, nomi=nomi, sana=sana, muallif=muallif,
                 betlar_soni=betlar_soni, fayl=fayl, ish_mualliflari=ish_mualliflari,
-                foreveryone=foreveryone, image=image, haqida=haqida
+                foreveryone=foreveryone, yuklab_olish=yuklab_olish, image=image, haqida=haqida
             )
             yangi.save()
-            messages.success(request, "O'quv ishi muvaffaqiyatli saqlandi!")
+            messages.success(request, "Uslubiy ish muvaffaqiyatli saqlandi!")
             return redirect('oquv_ishlari', user_id=user_id)
         except Exception as e:
             messages.error(request, f"Saqlashda xatolik yuz berdi: {e}")
@@ -1475,6 +1482,8 @@ def qoshish_ilmiy(request, user_id):
     if request.method == "POST":
         try:
             turi = (request.POST.get("turi") or '').strip()
+            if turi.lower() == 'patent':
+                turi = 'patent'
             nomi = (request.POST.get("nomi") or '').strip()
             sana_raw = (request.POST.get("sana") or '').strip()
             haqida = request.POST.get("haqida")
@@ -1482,6 +1491,7 @@ def qoshish_ilmiy(request, user_id):
             kategoriya = (request.POST.get("kategoriya") or '').strip()
             fayl = request.FILES.get("fayl")
             foreveryone = request.POST.get("foreveryone") == "on"
+            yuklab_olish = request.POST.get("yuklab_olish") == "on"
             dgu_raqami = request.POST.get("dgu_raqami", "").strip() or None
             maqola_link = request.POST.get("maqola_link", "").strip() or None
             muallif = foydalanuvchi
@@ -1559,7 +1569,7 @@ def qoshish_ilmiy(request, user_id):
             yangi = ilmiy(
                 turi=turi, nomi=nomi, sana=sana, muallif=muallif,
                 ish_mualliflari=ish_mualliflari, kategoriya=kategoriya,
-                fayl=fayl, haqida=haqida, foreveryone=foreveryone,
+                fayl=fayl, haqida=haqida, foreveryone=foreveryone, yuklab_olish=yuklab_olish,
                 dgu_raqami=dgu_raqami, maqola_link=maqola_link
             )
             yangi.save()
@@ -2027,6 +2037,8 @@ def tahrirlash_ilmiy(request, i_id, t_id, user_id):
                 return redirect('ilmiy_ishlari', user_id=foydalanuvchi.id)
             else:
                 return redirect('oquv_ishlari', user_id=foydalanuvchi.id)
+        else:
+            messages.error(request, "Ma'lumotlarni saqlashda xatolik yuz berdi. Quyidagi maydonlarni tekshiring.")
     else:
         form = form_class(instance=item)
 
@@ -2203,6 +2215,14 @@ def download_zip(request):
             # Xavfsizlik: MEDIA_ROOT ichidan chiqmasligi
             if not os.path.abspath(full_path).startswith(os.path.abspath(settings.MEDIA_ROOT)):
                 continue
+
+            # Muallif yuklab olishga ruxsat bermagan fayllar ZIP ga qo'shilmaydi
+            rel_posix = rel.replace("\\", "/")
+            papka_nomi = rel_posix.split("/", 1)[0]
+            if papka_nomi in FAYL_PAPKALARI:
+                ish = FAYL_PAPKALARI[papka_nomi].objects.filter(fayl=rel_posix).first()
+                if ish is None or not fayl_yuklab_olish_mumkin(request, get_current_user(request), ish):
+                    continue
 
             if os.path.exists(full_path):
                 zipf.write(full_path, basename)
@@ -2785,6 +2805,122 @@ def serve_video(request, video_id):
 def ux_baholash(request):
     """9-amaliy mashg'ulot: UI/UX, WCAG 2.1, Lighthouse va SUS interaktiv baholash markazi."""
     return render(request, 'app/ux_baholash.html')
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Ilmiy va uslubiy ish fayllarini himoyalash: "Yuklab olishga ruxsat"
+# ─────────────────────────────────────────────────────────────────────────────
+FAYL_PAPKALARI = {
+    'ilmiy_ishlari': ilmiy,
+    'oquv_ishlari': oquvIshlari,
+}
+
+
+def ish_hammuallifimi(user, obj):
+    """Foydalanuvchi ishning asosiy muallifi yoki hammuallifimi."""
+    if not user:
+        return False
+    if obj.muallif_id == user.id:
+        return True
+    if obj.ish_mualliflari and user.familiya:
+        authors = [m.strip() for m in re.split(r'[,;]+', str(obj.ish_mualliflari)) if m.strip()]
+        return any(_matches_author_name(user.familiya, user.ism, a) for a in authors)
+    return False
+
+
+def _admin_mi(request):
+    return bool(getattr(request, 'user', None) and request.user.is_authenticated and request.user.is_staff)
+
+
+def fayl_yuklab_olish_mumkin(request, user, obj):
+    """Faylni yuklab olish: faqat muallif ruxsat bergan bo'lsa (muallif/hammualliflar va admin doim)."""
+    if _admin_mi(request):
+        return True
+    if getattr(obj, 'yuklab_olish', False):
+        return True
+    return ish_hammuallifimi(user, obj)
+
+
+def fayl_korish_mumkin(request, user, obj):
+    """Faylni saytda ko'rish: ommaviy ish hamma uchun, yopiq ish muallif va rahbariyat uchun."""
+    if _admin_mi(request) or obj.foreveryone:
+        return True
+    if not user:
+        return False
+    if ish_hammuallifimi(user, obj):
+        return True
+    muallif = obj.muallif
+    if user.foydalanuvchi_rol == 'prorektor':
+        return True
+    if user.foydalanuvchi_rol == 'dekan':
+        return bool(user.fakulteti_id and user.fakulteti_id == muallif.fakulteti_id)
+    if user.foydalanuvchi_rol == 'kafedra mudiri':
+        return bool(user.kafedra_id and user.kafedra_id == muallif.kafedra_id)
+    return False
+
+
+def himoyalangan_fayl(request, papka, yol):
+    """/media/ilmiy_ishlari/... va /media/oquv_ishlari/... fayllarini ruxsat bo'yicha beradi.
+
+    - Yuklab olishga ruxsat berilgan bo'lsa (yoki so'rovchi muallif bo'lsa) — fayl odatdagidek ochiladi.
+    - Ruxsat berilmagan bo'lsa — fayl faqat sayt ichidagi o'qish oynasida (iframe/object) ko'rsatiladi;
+      to'g'ridan-to'g'ri manzilni ochish yoki yuklab olish so'rovi rad etiladi.
+    """
+    model = FAYL_PAPKALARI.get(papka)
+    if model is None:
+        raise Http404
+    obj = model.objects.filter(fayl=f"{papka}/{yol}").select_related('muallif').first()
+    if obj is None or not obj.fayl:
+        raise Http404
+
+    user = get_current_user(request)
+    if not fayl_korish_mumkin(request, user, obj):
+        raise PermissionDenied("Bu faylni ko'rishga ruxsatingiz yo'q.")
+
+    yuklash = fayl_yuklab_olish_mumkin(request, user, obj)
+    pdf_mi = obj.fayl.name.lower().endswith('.pdf')
+    dest = request.headers.get('Sec-Fetch-Dest', '')
+    site = request.headers.get('Sec-Fetch-Site', '')
+
+    def belgila(resp):
+        resp['X-Yuklab-Ruxsat'] = '1' if yuklash else '0'
+        resp['Vary'] = 'Sec-Fetch-Dest, Sec-Fetch-Site, Cookie'
+        return resp
+
+    if yuklash:
+        if request.method == 'HEAD':
+            return belgila(HttpResponse(status=200))
+        content_type = mimetypes.guess_type(obj.fayl.name)[0] or 'application/octet-stream'
+        resp = FileResponse(obj.fayl.open('rb'), content_type=content_type,
+                            as_attachment=not pdf_mi,
+                            filename=os.path.basename(obj.fayl.name))
+        return belgila(resp)
+
+    # ── Yuklab olish taqiqlangan: faqat sayt ichidagi o'qish oynasi ──
+    if request.method == 'HEAD':
+        return belgila(HttpResponse(status=200))
+
+    if pdf_mi and site == 'same-origin' and (
+        dest in ('iframe', 'embed', 'object')
+        or request.headers.get('X-Kafedra-Reader') == '1'
+    ):
+        resp = FileResponse(obj.fayl.open('rb'), content_type='application/pdf', as_attachment=False)
+        resp['Content-Disposition'] = 'inline'
+        resp['Cache-Control'] = 'private, no-store'
+        resp['X-Content-Type-Options'] = 'nosniff'
+        return belgila(resp)
+
+    if dest in ('', 'document', 'frame'):
+        resp = render(request, 'app/fayl_korish.html', {
+            'ish': obj,
+            'pdf_mi': pdf_mi,
+            'fayl_manzil': request.path,
+        })
+        resp['Cache-Control'] = 'private, no-store'
+        return belgila(resp)
+
+    return belgila(HttpResponse("Bu faylni yuklab olishga muallif ruxsat bermagan.", status=403,
+                                content_type='text/plain; charset=utf-8'))
 
 
 def _mijoz_ip(request) -> str:

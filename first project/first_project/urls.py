@@ -8,9 +8,11 @@ from django.urls import path
 from django.contrib import admin
 from django.contrib.auth.views import LoginView, LogoutView
 from app import forms, views
-from django.urls import path, include
+from django.urls import path, re_path, include
 
 urlpatterns = [
+    # Ilmiy va uslubiy ish fayllari: "Yuklab olishga ruxsat" bo'yicha himoyalangan (static() dan oldin turishi shart)
+    re_path(r'^media/(?P<papka>ilmiy_ishlari|oquv_ishlari)/(?P<yol>.+)$', views.himoyalangan_fayl, name='himoyalangan_fayl'),
     path('home/', views.index, name='index'),
     path('login/', views.login_view, name='login'),
     path('parolni-tiklash/', views.parol_tiklash_sorov, name='parol_tiklash'),

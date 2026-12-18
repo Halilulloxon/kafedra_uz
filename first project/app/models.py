@@ -140,6 +140,9 @@ class ilmiy_ishlari(models.Model):
     )
     fayl = models.FileField("Fayl", upload_to='ilmiy_ishlari/')
     foreveryone= models.BooleanField("Hamma ko'ra oladi", default=False)
+    yuklab_olish = models.BooleanField(
+        "Yuklab olishga ruxsat", default=False,
+        help_text="Belgilanmasa, fayl faqat saytda o'qish uchun ochiladi va yuklab olib bo'lmaydi.")
     dgu_raqami = models.CharField("DGU / Guvohnoma raqami", max_length=150, null=True, blank=True)
     maqola_link = models.URLField("Maqola havolasi (DOI / Link)", max_length=500, null=True, blank=True, default='')
 
@@ -179,6 +182,9 @@ class oquvIshlari(models.Model):
     fayl = models.FileField("Fayl", upload_to='oquv_ishlari/')
     image = models.ImageField("Muqova rasmi", upload_to='oquv_ishlari_images/', null=True, blank=True)
     foreveryone= models.BooleanField("Hamma ko'ra oladi", default=False)
+    yuklab_olish = models.BooleanField(
+        "Yuklab olishga ruxsat", default=False,
+        help_text="Belgilanmasa, fayl faqat saytda o'qish uchun ochiladi va yuklab olib bo'lmaydi.")
 
     @property
     def get_fayl_url(self):
@@ -205,8 +211,8 @@ class oquvIshlari(models.Model):
         super().save(*args, **kwargs)
 
     class Meta:
-        verbose_name = "O'quv ishi"
-        verbose_name_plural = "O'quv ishlari"
+        verbose_name = "Uslubiy ish"
+        verbose_name_plural = "Uslubiy ishlar"
 
     def __str__(self):
         return self.nomi

@@ -1,7 +1,7 @@
 {% extends "app/base_oqituvchi.html" %}
 {% load static %}
 
-{% block title %}O'quv Ishlarim — Kafedralar.uz{% endblock %}
+{% block title %}Uslubiy Ishlarim — Kafedralar.uz{% endblock %}
 
 {% block extra_head %}
 <meta name="description" content="Modern admin is super flexible, powerful, clean &amp; modern responsive bootstrap 4 admin template with unlimited possibilities with bitcoin dashboard.">
@@ -23,7 +23,7 @@
                 <div class="content-header-left col-12 mb-2">
                     <div class="d-flex flex-wrap align-items-center justify-content-between">
                         <div>
-                            <h3 class="content-header-title mb-0 text-bold-700"><i class="fas fa-book-open text-success mr-1"></i> O'quv Ishlari</h3>
+                            <h3 class="content-header-title mb-0 text-bold-700"><i class="fas fa-book-open text-success mr-1"></i> Uslubiy Ishlari</h3>
                             <small class="text-muted">Barcha darsliklar, o'quv qo'llanmalar va uslubiy ko'rsatmalar</small>
                         </div>
                         <div>
@@ -54,7 +54,7 @@
                         </div>
                         <div>
                             <span class="badge badge-pill badge-light px-3 py-2 border font-small-3 shadow-sm" style="background:#f8fafc; color:#334155; font-weight:600;">
-                                <i class="fas fa-book text-success mr-1"></i> Jami: <strong class="text-success">{{ maqola|length }}</strong> ta o'quv ishi
+                                <i class="fas fa-book text-success mr-1"></i> Jami: <strong class="text-success">{{ maqola|length }}</strong> ta uslubiy ish
                             </span>
                         </div>
                     </div>
@@ -139,7 +139,7 @@
                             <thead>
                                 <tr>
                                     <th style="width: 50px;">T/R</th>
-                                    <th>O'quv ishi turi</th>
+                                    <th>Uslubiy ish turi</th>
                                     <th>Nomi</th>
                                     <th>Haqida</th>
                                     <th>Muallif</th>
@@ -154,6 +154,11 @@
                                     <td class="text-bold-600 text-muted">{{ forloop.counter }}</td>
                                     <td>
                                         <span class="badge badge-pill badge-success font-small-2 px-2 py-1" style="font-weight:600;">{{ maqola.turi }}</span>
+                                        {% if maqola.foreveryone %}
+                                        <br><span class="badge badge-pill badge-success font-small-1 mt-1"><i class="fas fa-globe mr-1"></i>Ommaviy</span>
+                                        {% else %}
+                                        <br><span class="badge badge-pill badge-light border text-muted font-small-1 mt-1"><i class="fas fa-lock mr-1"></i>Shaxsiy</span>
+                                        {% endif %}
                                     </td>
                                     <td class="text-bold-600" data-full="{{ maqola.nomi }}">{{ maqola.nomi|truncatechars:50 }}</td>
                                     <td class="text-muted font-small-3" data-full="{{ maqola.haqida }}">{{ maqola.haqida|truncatechars:50 }}</td>

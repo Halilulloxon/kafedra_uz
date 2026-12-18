@@ -21,6 +21,7 @@ from .models import ilmiy_ishlari as Ilmiy, oquvIshlari as Oquv, video_darslar a
 
 import os
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 
 DANGEROUS_EXTENSIONS = {'.php', '.phtml', '.php5', '.py', '.sh', '.bat', '.exe', '.js', '.jsp', '.cgi', '.html', '.htm', '.htaccess'}
 
@@ -60,21 +61,103 @@ def validate_safe_video(video_obj):
     return video_obj
 
 
-class IlmiyForm(forms.ModelForm):
+def _norm_ilmiy_turi(val):
+    if not val:
+        return val
+    v = str(val).strip()
+    if v.lower() == 'patent':
+        return 'patent'
+    return v
+
+
+def _norm_oquv_turi(val):
+    if not val:
+        return val
+    v = str(val).strip()
+    for ch in ('\u2018', '\u2019', "'"):
+        v = v.replace(ch, '`')
+    return v
+
+
+def _copy_mutable_data(args, kwargs, normalizer):
+    args = list(args)
+    if args and args[0] is not None:
+        d = args[0].copy()
+        normalizer(d)
+        args[0] = d
+    elif kwargs.get('data') is not None:
+        d = kwargs['data'].copy()
+        normalizer(d)
+        kwargs['data'] = d
+    return tuple(args), kwargs
+
+
+class _ChekboksMixin:
+    """Belgilash (checkbox) maydonlari form-control o'rniga chiroyli katakcha bo'lib chiqsin."""
+    CHEKBOKS = ('foreveryone', 'yuklab_olish')
+
+    def _uslub(self):
+        if 'ish_mualliflari' in self.fields:
+            self.fields['ish_mualliflari'].required = False
+        if 'sana' in self.fields:
+            self.fields['sana'].input_formats = ['%d/%m/%Y', '%d.%m.%Y', '%Y-%m-%d']
+        if self.instance and self.instance.pk and 'fayl' in self.fields:
+            self.fields['fayl'].required = False
+
+        for name, field in self.fields.items():
+            if name in self.CHEKBOKS:
+                field.widget.attrs.update({
+                    'class': 'form-check-input',
+                    'style': 'width:20px; height:20px; cursor:pointer; position:static; margin:0;'
+                })
+            else:
+                field.widget.attrs.update({
+                    'class': 'form-control',
+                    'style': 'border-radius:8px; padding:8px; font-size:14px;'
+                })
+
+
+class IlmiyForm(_ChekboksMixin, forms.ModelForm):
     class Meta:
         model = Ilmiy
-        fields = ['turi', 'nomi', 'haqida', 'muallif', 'ish_mualliflari', 'sana', 'kategoriya', 'fayl', 'foreveryone', 'dgu_raqami', 'maqola_link']
+        fields = ['turi', 'nomi', 'haqida', 'muallif', 'ish_mualliflari', 'sana', 'kategoriya', 'fayl', 'foreveryone', 'yuklab_olish', 'dgu_raqami', 'maqola_link']
 
     def clean_fayl(self):
-        return validate_safe_document(self.cleaned_data.get('fayl'))
+        f = self.cleaned_data.get('fayl')
+        if isinstance(f, UploadedFile):
+            return validate_safe_document(f)
+        return f
+
+    def clean(self):
+        cleaned = super().clean()
+        turi_val = (cleaned.get('turi') or '').lower()
+        if 'ehm' in turi_val or 'patent' in turi_val or 'guvohnoma' in turi_val:
+            cleaned['maqola_link'] = ''
+        return cleaned
 
     def __init__(self, *args, **kwargs):
+        def _prep(d):
+            if d.get('turi'):
+                d['turi'] = _norm_ilmiy_turi(d.get('turi'))
+            t_low = (d.get('turi') or '').lower()
+            if 'ehm' in t_low or 'patent' in t_low or 'guvohnoma' in t_low:
+                if 'maqola_link' in d:
+                    d['maqola_link'] = ''
+            elif d.get('maqola_link'):
+                lnk = str(d.get('maqola_link')).strip()
+                if lnk and '://' not in lnk and not lnk.startswith('/'):
+                    lnk = 'https://' + lnk
+                d['maqola_link'] = lnk
+
+        args, kwargs = _copy_mutable_data(args, kwargs, _prep)
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs.update({
-                'class': 'form-control',
-                'style': 'border-radius:8px; padding:8px; font-size:14px;'
-            })
+        self._uslub()
+        if self.instance and self.instance.pk and self.instance.turi:
+            norm_t = _norm_ilmiy_turi(self.instance.turi)
+            self.initial['turi'] = norm_t
+            choices = list(self.fields['turi'].choices)
+            if norm_t not in [c[0] for c in choices]:
+                self.fields['turi'].choices = choices + [(norm_t, norm_t)]
         if 'dgu_raqami' in self.fields:
             self.fields['dgu_raqami'].widget.attrs.update({
                 'placeholder': 'Masalan: № DGU 21495'
@@ -84,24 +167,38 @@ class IlmiyForm(forms.ModelForm):
                 'placeholder': 'Masalan: https://doi.org/... yoki jurnal havolasi'
             })
 
-class OquvForm(forms.ModelForm):
+
+class OquvForm(_ChekboksMixin, forms.ModelForm):
     class Meta:
         model = Oquv
-        fields = ['turi', 'nomi', 'haqida', 'muallif', 'ish_mualliflari', 'sana', 'betlar_soni', 'fayl', 'foreveryone', 'image']
+        fields = ['turi', 'nomi', 'haqida', 'muallif', 'ish_mualliflari', 'sana', 'betlar_soni', 'fayl', 'foreveryone', 'yuklab_olish', 'image']
 
     def clean_fayl(self):
-        return validate_safe_document(self.cleaned_data.get('fayl'))
+        f = self.cleaned_data.get('fayl')
+        if isinstance(f, UploadedFile):
+            return validate_safe_document(f)
+        return f
 
     def clean_image(self):
-        return validate_safe_image(self.cleaned_data.get('image'))
+        img = self.cleaned_data.get('image')
+        if isinstance(img, UploadedFile):
+            return validate_safe_image(img)
+        return img
 
     def __init__(self, *args, **kwargs):
+        def _prep(d):
+            if d.get('turi'):
+                d['turi'] = _norm_oquv_turi(d.get('turi'))
+
+        args, kwargs = _copy_mutable_data(args, kwargs, _prep)
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs.update({
-                'class': 'form-control',
-                'style': 'border-radius:8px; padding:8px; font-size:14px;'
-            })
+        self._uslub()
+        if self.instance and self.instance.pk and self.instance.turi:
+            norm_t = _norm_oquv_turi(self.instance.turi)
+            self.initial['turi'] = norm_t
+            choices = list(self.fields['turi'].choices)
+            if norm_t not in [c[0] for c in choices]:
+                self.fields['turi'].choices = choices + [(norm_t, norm_t)]
 
 class VideoForm(forms.ModelForm):
     class Meta:

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ ish.nomi }} — faqat o'qish · Kafedralar.uz</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body {
+            display: flex; flex-direction: column;
+            font-family: 'DM Sans', Arial, sans-serif;
+            background: #0f172a; color: #e2e8f0;
+            user-select: none; -webkit-user-select: none;
+        }
+        @media print { body { display: none !important; } }
+        header {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 10px; padding: 10px 18px;
+            background: #1e293b; border-bottom: 1px solid #334155;
+        }
+        header h1 { margin: 0; font-size: 15px; font-weight: 600; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 5px 12px; border-radius: 999px;
+            background: rgba(245, 158, 11, .16); color: #fbbf24;
+            font-size: 12.5px; font-weight: 600;
+        }
+        .controls { display: inline-flex; align-items: center; gap: 6px; }
+        .ctrl-btn {
+            border: 1px solid #475569; background: #0f172a; color: #e2e8f0;
+            border-radius: 8px; padding: 5px 11px; font-size: 13px; font-weight: 600;
+            cursor: pointer;
+        }
+        .ctrl-btn:hover { background: #334155; }
+        .page-info { font-size: 13px; color: #cbd5e1; padding: 0 6px; }
+        .back { color: #93c5fd; text-decoration: none; font-size: 13.5px; font-weight: 600; }
+        .back:hover { text-decoration: underline; }
+        main { flex: 1; min-height: 0; overflow: auto; padding: 18px 12px 40px; text-align: center; }
+        #pages { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+        #pages canvas {
+            max-width: 100%; height: auto !important;
+            background: #ffffff; border-radius: 6px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+            pointer-events: none;
+        }
+        .status { color: #94a3b8; font-size: 14px; padding: 36px 16px; }
+        object { width: 100%; height: calc(100vh - 64px); border: 0; display: block; }
+        .nopdf { max-width: 520px; margin: 12vh auto 0; padding: 28px; text-align: center; background: #1e293b; border: 1px solid #334155; border-radius: 16px; line-height: 1.6; }
+        .nopdf strong { display: block; font-size: 17px; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>{{ ish.nomi }}</h1>
+        <span class="badge" role="note">🔒 Faqat o'qish uchun — muallif yuklab olishga ruxsat bermagan</span>
+        {% if pdf_mi %}
+        <div class="controls" id="zoomControls">
+            <button type="button" class="ctrl-btn" id="zoomOut" aria-label="Kichiklashtirish">−</button>
+            <span class="page-info" id="zoomLabel">125%</span>
+            <button type="button" class="ctrl-btn" id="zoomIn" aria-label="Kattalashtirish">+</button>
+            <span class="page-info" id="pageCount"></span>
+        </div>
+        {% endif %}
+        <a class="back" href="javascript:history.length > 1 ? history.back() : window.close()">← Orqaga</a>
+    </header>
+    <main id="readerMain">
+        {% if pdf_mi %}
+        <div id="pages"><div class="status">Hujjat yuklanmoqda...</div></div>
+        {% else %}
+        <div class="nopdf">
+            <strong>Bu fayl turini brauzerda ko'rsatib bo'lmaydi</strong>
+            Muallif yuklab olishga ruxsat bermagan, shu sababli fayl yuklab olinmaydi. Faqat PDF fayllar saytda o'qish uchun ochiladi.
+        </div>
+        {% endif %}
+    </main>
+    <script>
+        document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && ['s', 'p', 'u'].indexOf(e.key.toLowerCase()) !== -1) {
+                e.preventDefault();
+            }
+        });
+    </script>
+    {% if pdf_mi %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
+    <script>
+    (function () {
+        var url = "{{ fayl_manzil|escapejs }}";
+        var container = document.getElementById('pages');
+        var zoomLabel = document.getElementById('zoomLabel');
+        var pageCount = document.getElementById('pageCount');
+        var pdfDoc = null;
+        var scale = 1.25;
+
+        function fallbackObject() {
+            var ctrl = document.getElementById('zoomControls');
+            if (ctrl) ctrl.style.display = 'none';
+            document.getElementById('readerMain').style.padding = '0';
+            document.getElementById('readerMain').innerHTML =
+                '<object data="' + url + '#toolbar=0&navpanes=0&scrollbar=1" type="application/pdf">' +
+                '<div class="nopdf"><strong>Hujjatni ko\'rsatib bo\'lmadi</strong>Muallif yuklab olishga ruxsat bermagan.</div>' +
+                '</object>';
+        }
+
+        function renderAll() {
+            if (!pdfDoc) return;
+            zoomLabel.textContent = Math.round(scale * 100) + '%';
+            container.innerHTML = '';
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            var chain = Promise.resolve();
+            for (var n = 1; n <= pdfDoc.numPages; n++) {
+                (function (num) {
+                    chain = chain.then(function () {
+                        return pdfDoc.getPage(num).then(function (page) {
+                            var viewport = page.getViewport({ scale: scale });
+                            var canvas = document.createElement('canvas');
+                            canvas.width = Math.floor(viewport.width * dpr);
+                            canvas.height = Math.floor(viewport.height * dpr);
+                            canvas.style.width = Math.floor(viewport.width) + 'px';
+                            container.appendChild(canvas);
+                            var ctx = canvas.getContext('2d');
+                            ctx.scale(dpr, dpr);
+                            return page.render({ canvasContext: ctx, viewport: viewport }).promise;
+                        });
+                    });
+                })(n);
+            }
+        }
+
+        if (!window.pdfjsLib) { fallbackObject(); return; }
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        fetch(url, { credentials: 'same-origin', headers: { 'X-Kafedra-Reader': '1' } })
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.arrayBuffer();
+            })
+            .then(function (buf) { return pdfjsLib.getDocument({ data: buf }).promise; })
+            .then(function (doc) {
+                pdfDoc = doc;
+                pageCount.textContent = doc.numPages + ' bet';
+                renderAll();
+            })
+            .catch(fallbackObject);
+
+        document.getElementById('zoomIn').addEventListener('click', function () {
+            if (scale < 2.5) { scale = Math.round((scale + 0.25) * 100) / 100; renderAll(); }
+        });
+        document.getElementById('zoomOut').addEventListener('click', function () {
+            if (scale > 0.75) { scale = Math.round((scale - 0.25) * 100) / 100; renderAll(); }
+        });
+    })();
+    </script>
+    {% endif %}
+</body>
+</html>

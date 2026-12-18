@@ -1,7 +1,7 @@
 {% extends "app/base_dekan.html" %}
 {% load static %}
 
-{% block title %}Fakultet O'quv Ishlari — Kafedralar.uz{% endblock %}
+{% block title %}Fakultet Uslubiy Ishlari — Kafedralar.uz{% endblock %}
 
 {% block extra_head %}
 <meta name="description" content="Modern admin is super flexible, powerful, clean &amp; modern responsive bootstrap 4 admin template with unlimited possibilities with bitcoin dashboard.">
@@ -33,7 +33,7 @@
                 <div class="content-header-left col-12 mb-2">
                     <div class="d-flex flex-wrap align-items-center justify-content-between">
                         <div>
-                            <h3 class="content-header-title mb-0 text-bold-700"><i class="fas fa-book text-success mr-1"></i> Fakultet / Universitet O'quv Ishlari</h3>
+                            <h3 class="content-header-title mb-0 text-bold-700"><i class="fas fa-book text-success mr-1"></i> Fakultet / Universitet Uslubiy Ishlari</h3>
                             <small class="text-muted">Umumiy o'quv-uslubiy ishlar, darslik va qo'llanmalar</small>
                         </div>
                         <div>
@@ -58,7 +58,7 @@
                         </div>
                         <div>
                             <span class="badge badge-pill badge-light px-3 py-2 border font-small-3 shadow-sm" style="background:#f8fafc; color:#334155; font-weight:600;">
-                                <i class="fas fa-book text-success mr-1"></i> Jami: <strong class="text-success">{{ maqola|length }}</strong> ta o'quv ishi
+                                <i class="fas fa-book text-success mr-1"></i> Jami: <strong class="text-success">{{ maqola|length }}</strong> ta uslubiy ish
                             </span>
                         </div>
                     </div>
@@ -153,7 +153,7 @@
                                 <tr>
                                     <th style="width: 50px;">T/R</th>
                                     <th>Kafedra</th>
-                                    <th>O'quv ishi turi</th>
+                                    <th>Uslubiy ish turi</th>
                                     <th>Nomi</th>
                                     <th>Haqida</th>
                                     <th>Muallif</th>
@@ -180,7 +180,7 @@
                                     <td style="text-align:center;">
                                         {% if maqola.get_fayl_url %}
                                         <a href="{{ maqola.get_fayl_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm font-small-2" style="font-weight:600;">
-                                            <i class="fas fa-file-download mr-1"></i> Yuklab olish
+                                            <i class="fas fa-file-download mr-1"></i> {% if maqola.yuklab_olish %}Yuklab olish{% else %}Ko'rish{% endif %}
                                         </a>
                                         {% else %}
                                         <span class="badge badge-pill badge-light text-muted px-2 py-1 font-small-2">
