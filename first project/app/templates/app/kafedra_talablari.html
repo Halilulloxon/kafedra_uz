@@ -109,7 +109,7 @@
                                         </a>
                                     </td>
                                     <td class="text-center align-middle" style="width:100px;">
-                                        <form method="post" action="{% url 'ochir_talab' t_id=t.id user_id=foydalanuvchi.id %}" style="display:inline; margin:0;" onsubmit="return confirm('Haqiqatan ham ushbu talabni o\'chirmoqchimisiz?');">
+                                        <form method="post" action="{% url 'ochir_talab' t_id=t.id user_id=foydalanuvchi.id %}" style="display:inline; margin:0;" data-confirm="Haqiqatan ham ushbu talabni o'chirmoqchimisiz?">
                                             {% csrf_token %}
                                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-sm font-small-2" title="O'chirish" style="font-weight:600;">
                                                 <i class="fas fa-trash mr-1"></i> O'chirish

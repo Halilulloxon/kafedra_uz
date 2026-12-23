@@ -161,7 +161,7 @@
                                                     {% if form.fayl.errors %}<div class="text-danger small mt-1">{{ form.fayl.errors|join:", " }}</div>{% endif %}
                                                     {% if ilmiy.fayl %}
                                                     <div class="current-file">
-                                                        📎 Joriy fayl: <a href="{{ ilmiy.get_fayl_url }}" target="_blank">{{ ilmiy.fayl.name }}</a>
+                                                        📎 Joriy fayl: <a href="{{ ilmiy.get_fayl_url }}" target="_blank" data-yuklab="{% if ilmiy.yuklab_olish %}1{% else %}0{% endif %}">{{ ilmiy.fayl.name }}</a>
                                                     </div>
                                                     {% endif %}
                                                 </div>

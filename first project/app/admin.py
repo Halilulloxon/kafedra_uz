@@ -1,4 +1,6 @@
+from django import forms
 from django.contrib import admin
+from django.contrib.auth.hashers import make_password
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.urls import reverse
@@ -20,7 +22,47 @@ def make_edit_button(obj):
     )
 
 
+class FoydalanuvchilarAdminForm(forms.ModelForm):
+    yangi_parol = forms.CharField(
+        label="Yangi parol o'rnatish",
+        required=False,
+        widget=forms.TextInput(attrs={
+            'placeholder': "O'zgartirmaslik uchun bo'sh qoldiring...",
+            'autocomplete': 'new-password',
+        }),
+        help_text="Foydalanuvchi parolini yangilash uchun shu yerga yangi parol kiriting — tizim uni avtomatik xavfsiz xeshlab saqlaydi.",
+    )
+
+    class Meta:
+        model = Foydalanuvchilar
+        exclude = ('parol',)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._legacy_ilmiy_daraja = None
+        if 'image' in self.fields:
+            self.fields['image'].max_length = None
+        if not (self.instance and self.instance.pk):
+            self.fields['yangi_parol'].required = True
+            self.fields['yangi_parol'].widget.attrs['placeholder'] = "Yangi foydalanuvchi uchun parol kiriting"
+        if self.instance and self.instance.pk and self.instance.ilmiy_daraja:
+            choices = list(self.fields['ilmiy_daraja'].choices)
+            if self.instance.ilmiy_daraja not in [c[0] for c in choices]:
+                self._legacy_ilmiy_daraja = self.instance.ilmiy_daraja
+                self.fields['ilmiy_daraja'].choices = choices + [
+                    (self.instance.ilmiy_daraja, f"{self.instance.ilmiy_daraja} (eski qiymat)")
+                ]
+
+    def _get_validation_exclusions(self):
+        exclude = super()._get_validation_exclusions()
+        if self._legacy_ilmiy_daraja and self.cleaned_data.get('ilmiy_daraja') == self._legacy_ilmiy_daraja:
+            exclude.add('ilmiy_daraja')
+        return exclude
+
+
 class FoydalanuvchilarAdmin(admin.ModelAdmin):
+    form = FoydalanuvchilarAdminForm
+    readonly_fields = ('parol_holati',)
     # Ustunlar ro'yxatga sig'ishi uchun email ism ostida, kafedra bilan
     # fakultet esa bitta ustunda ko'rsatiladi.
     list_display = ('id', 'full_name_display', 'login_f', 'role_badge', 'joylashuv', 'accepted_status', 'tahrirlash_tugmasi')
@@ -29,6 +71,24 @@ class FoydalanuvchilarAdmin(admin.ModelAdmin):
     list_filter = ('foydalanuvchi_rol', 'accepted', 'kafedra', 'fakulteti')
     list_per_page = 25
     actions = ['tasdiqlash', 'bekor_qilish']
+
+    @admin.display(description="Parol holati")
+    def parol_holati(self, obj):
+        if not obj or not obj.pk or not obj.parol:
+            return mark_safe('<span style="color:#64748b;">Belgilanmagan</span>')
+        if obj.parol.startswith(('pbkdf2_', 'argon2', 'scrypt', 'bcrypt')):
+            return mark_safe(
+                '<span style="color:#15803d; font-weight:600;">'
+                '🔒 Xavfsiz xeshlangan (PBKDF2 — qaytarib bo\'lmaydi)'
+                '</span>'
+            )
+        return mark_safe('<span style="color:#b45309; font-weight:600;">⚠️ Hali xeshlanmagan</span>')
+
+    def save_model(self, request, obj, form, change):
+        yangi_parol = (form.cleaned_data.get('yangi_parol') or '').strip()
+        if yangi_parol:
+            obj.parol = make_password(yangi_parol)
+        super().save_model(request, obj, form, change)
 
     @admin.display(description="Amallar")
     def tahrirlash_tugmasi(self, obj):
@@ -83,7 +143,15 @@ class FoydalanuvchilarAdmin(admin.ModelAdmin):
         self.message_user(request, f"{queryset.count()} ta foydalanuvchi tasdig'i bekor qilindi.")
 
 
-class oquvIshlariAdmin(admin.ModelAdmin):
+class _UzunFaylAdminMixin:
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if isinstance(formfield, forms.FileField):
+            formfield.max_length = None
+        return formfield
+
+
+class oquvIshlariAdmin(_UzunFaylAdminMixin, admin.ModelAdmin):
     # Ish turi va betlar soni nom ostida ko'rsatiladi — shunda jadval
     # ekranga sig'adi (ikkalasi ham o'ng tomondagi filtrda bor).
     list_display = ('id', 'nomi_display', 'muallif', 'sana', 'file_preview', 'public_badge', 'tahrirlash_tugmasi')
@@ -121,7 +189,7 @@ class oquvIshlariAdmin(admin.ModelAdmin):
         return mark_safe('<span style="background:#f1f5f9; color:#64748b; padding:3px 10px; border-radius:10px; font-size:11px; font-weight:600; white-space:nowrap; display:inline-block;">Shaxsiy</span>')
 
 
-class ilmiy_ishlariAdmin(admin.ModelAdmin):
+class ilmiy_ishlariAdmin(_UzunFaylAdminMixin, admin.ModelAdmin):
     # Ish turi va kategoriya nom ostida — jadval ekranga sig'ishi uchun.
     list_display = ('id', 'nomi_display', 'muallif', 'sana', 'file_preview', 'public_badge', 'tahrirlash_tugmasi')
     list_display_links = ('id', 'nomi_display')
@@ -163,7 +231,7 @@ class ilmiy_ishlariAdmin(admin.ModelAdmin):
         return mark_safe('<span style="background:#f1f5f9; color:#64748b; padding:3px 10px; border-radius:10px; font-size:11px; font-weight:600; white-space:nowrap; display:inline-block;">Shaxsiy</span>')
 
 
-class video_darslarAdmin(admin.ModelAdmin):
+class video_darslarAdmin(_UzunFaylAdminMixin, admin.ModelAdmin):
     list_display = ('id', 'nomi', 'muallif', 'sana', 'video_preview', 'public_badge', 'tahrirlash_tugmasi')
     search_fields = ('nomi', 'haqida', 'muallif__ism', 'muallif__familiya', 'video_link')
     list_filter = ('sana', 'foreveryone')

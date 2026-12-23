@@ -63,7 +63,7 @@
             <span class="page-info" id="pageCount"></span>
         </div>
         {% endif %}
-        <a class="back" href="javascript:history.length > 1 ? history.back() : window.close()">← Orqaga</a>
+        <a class="back" href="#" id="backBtn">← Orqaga</a>
     </header>
     <main id="readerMain">
         {% if pdf_mi %}
@@ -83,6 +83,13 @@
                 e.preventDefault();
             }
         });
+        var backBtn = document.getElementById('backBtn');
+        if (backBtn) {
+            backBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                if (history.length > 1) { history.back(); } else { window.close(); }
+            });
+        }
     </script>
     {% if pdf_mi %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
@@ -100,9 +107,8 @@
             if (ctrl) ctrl.style.display = 'none';
             document.getElementById('readerMain').style.padding = '0';
             document.getElementById('readerMain').innerHTML =
-                '<object data="' + url + '#toolbar=0&navpanes=0&scrollbar=1" type="application/pdf">' +
-                '<div class="nopdf"><strong>Hujjatni ko\'rsatib bo\'lmadi</strong>Muallif yuklab olishga ruxsat bermagan.</div>' +
-                '</object>';
+                '<iframe src="' + url + '#toolbar=0&navpanes=0&scrollbar=1" title="PDF hujjat" ' +
+                'style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>';
         }
 
         function renderAll() {

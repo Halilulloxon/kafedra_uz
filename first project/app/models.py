@@ -1,7 +1,30 @@
 from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from django.utils.deconstruct import deconstructible
 import os
+
+
+def qisqartir_fayl_nomi(filename: str, max_stem: int = 60) -> str:
+    """Fayl nomini kengaytmasini (.pdf, .docx va h.k.) saqlagan holda qisqartiradi."""
+    base = os.path.basename(filename or 'fayl')
+    stem, ext = os.path.splitext(base)
+    ext = ext[:16]
+    if len(stem) > max_stem:
+        stem = stem[:max_stem].rstrip(' _-.')
+    if not stem:
+        stem = 'fayl'
+    return f"{stem}{ext}"
+
+
+@deconstructible
+class QisqaYuklashYoli:
+    def __init__(self, papka: str, max_stem: int = 60):
+        self.papka = papka.strip('/')
+        self.max_stem = max_stem
+
+    def __call__(self, instance, filename):
+        return f"{self.papka}/{qisqartir_fayl_nomi(filename, self.max_stem)}"
 
 class Foydalanuvchilar(models.Model):
     ROLES = (
@@ -9,6 +32,13 @@ class Foydalanuvchilar(models.Model):
         ('dekan', 'Dekan'),
         ('kafedra mudiri', 'Kafedra mudiri'),
         ('oqituvchi', 'Oqituvchi'),
+    )
+    ILMIY_DARAJALAR = (
+        ("Stajyor o'qituvchi", "Stajyor o'qituvchi"),
+        ("Assistent", "Assistent"),
+        ("Katta o'qituvchi", "Katta o'qituvchi"),
+        ("Dotsent", "Dotsent"),
+        ("Professor", "Professor"),
     )
     foydalanuvchi_rol = models.CharField("Lavozim", max_length=50, choices=ROLES)
     kafedra = models.ForeignKey(
@@ -30,13 +60,19 @@ class Foydalanuvchilar(models.Model):
     ism = models.CharField("Ism", max_length=250)
     familiya = models.CharField("Familiya", max_length=250)
     sharifi = models.CharField("Otasining ismi", max_length=250)
-    ilmiy_daraja= models.CharField("Ilmiy daraja", max_length=250, default='Bakalavr', blank=True)
+    ilmiy_daraja = models.CharField(
+        "Ilmiy daraja",
+        max_length=250,
+        choices=ILMIY_DARAJALAR,
+        default="Stajyor o'qituvchi",
+        blank=True,
+    )
     gmail= models.EmailField("Email", max_length=250, null=True)
     haqida= models.TextField("Qisqacha ma'lumot", null=True, blank=True)
     tugulgan_sana = models.DateField("Tug'ilgan sana")
     login_f=models.CharField("Login", max_length=250)
     parol=models.CharField("Parol (xeshlangan)", max_length=250)
-    image=models.ImageField("Profil rasmi", upload_to='foydalanuvchilar/', null=True, blank=True)
+    image=models.ImageField("Profil rasmi", upload_to=QisqaYuklashYoli('foydalanuvchilar'), max_length=255, null=True, blank=True)
     accepted=models.BooleanField("Tasdiqlangan", default=False)
     created=models.BooleanField(default=True,editable=False)
 
@@ -52,6 +88,9 @@ class Foydalanuvchilar(models.Model):
     class Meta:
         verbose_name = "Foydalanuvchi"
         verbose_name_plural = "Foydalanuvchilar"
+        indexes = [
+            models.Index(fields=['foydalanuvchi_rol', 'accepted']),
+        ]
 
     def __str__(self):
         return f"{self.ism} {self.familiya} {self.sharifi}"
@@ -138,7 +177,7 @@ class ilmiy_ishlari(models.Model):
         blank=True,
         verbose_name="Kategoriya"
     )
-    fayl = models.FileField("Fayl", upload_to='ilmiy_ishlari/')
+    fayl = models.FileField("Fayl", upload_to=QisqaYuklashYoli('ilmiy_ishlari'), max_length=255)
     foreveryone= models.BooleanField("Hamma ko'ra oladi", default=False)
     yuklab_olish = models.BooleanField(
         "Yuklab olishga ruxsat", default=False,
@@ -164,6 +203,9 @@ class ilmiy_ishlari(models.Model):
     class Meta:
         verbose_name = "Ilmiy ish"
         verbose_name_plural = "Ilmiy ishlar"
+        indexes = [
+            models.Index(fields=['foreveryone', '-sana']),
+        ]
 
     def __str__(self):
         return f"{self.i_id}. {self.nomi}"
@@ -179,8 +221,8 @@ class oquvIshlari(models.Model):
     sana = models.DateField("Sana")
     betlar_soni = models.IntegerField("Betlar soni")
     ish_mualliflari= models.TextField("Hammualliflar", null = True)
-    fayl = models.FileField("Fayl", upload_to='oquv_ishlari/')
-    image = models.ImageField("Muqova rasmi", upload_to='oquv_ishlari_images/', null=True, blank=True)
+    fayl = models.FileField("Fayl", upload_to=QisqaYuklashYoli('oquv_ishlari'), max_length=255)
+    image = models.ImageField("Muqova rasmi", upload_to=QisqaYuklashYoli('oquv_ishlari_images'), max_length=255, null=True, blank=True)
     foreveryone= models.BooleanField("Hamma ko'ra oladi", default=False)
     yuklab_olish = models.BooleanField(
         "Yuklab olishga ruxsat", default=False,
@@ -213,6 +255,9 @@ class oquvIshlari(models.Model):
     class Meta:
         verbose_name = "Uslubiy ish"
         verbose_name_plural = "Uslubiy ishlar"
+        indexes = [
+            models.Index(fields=['foreveryone', '-sana']),
+        ]
 
     def __str__(self):
         return self.nomi
@@ -221,7 +266,7 @@ class video_darslar(models.Model):
     nomi = models.CharField("Dars nomi", max_length=250)
     muallif = models.ForeignKey(Foydalanuvchilar, on_delete=models.CASCADE, verbose_name="Muallif")
     haqida = models.TextField("Izoh", blank=True, null=True)
-    video = models.FileField("Video fayl", upload_to='video_darslar/', null=True, blank=True)
+    video = models.FileField("Video fayl", upload_to=QisqaYuklashYoli('video_darslar'), max_length=255, null=True, blank=True)
     video_link = models.URLField("Video havolasi (YouTube / Link)", max_length=500, null=True, blank=True, default='')
     sana = models.DateField("Sana", null=True)
     foreveryone= models.BooleanField("Hamma ko'ra oladi", default=False)
@@ -268,6 +313,9 @@ class video_darslar(models.Model):
     class Meta:
         verbose_name = "Video dars"
         verbose_name_plural = "Video darslar"
+        indexes = [
+            models.Index(fields=['foreveryone', '-sana']),
+        ]
 
     def __str__(self):
         return self.nomi

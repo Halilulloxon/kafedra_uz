@@ -47,6 +47,7 @@ urlpatterns = [
     path('fakultet_oqituvchilari/<int:user_id>/', views.fakultet_oqituvchilari, name='fakultet_oqituvchilari'),
     path('fakultet_hisoboti/<int:fakultet_id>/', views.fakultet_hisoboti4, name='fakultet_hisoboti4'),
 
+    path('admin/logout/', views.logout, name='admin_logout_redirect'),
     path('admin/', admin.site.urls),
     path('oquv_ishlari/<int:user_id>/', views.oquv_ishlari, name='oquv_ishlari'),
     path('qoshish/<int:user_id>/',views.qoshish, name='qoshish'),

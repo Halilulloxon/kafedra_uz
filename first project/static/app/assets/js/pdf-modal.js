@@ -96,8 +96,8 @@
 
     function ruxsatniBil(manzil) {
         return fetch(manzil, { method: 'HEAD', credentials: 'same-origin' })
-            .then(function (r) { return r.headers.get('X-Yuklab-Ruxsat') !== '0'; })
-            .catch(function () { return true; });
+            .then(function (r) { return r.headers.get('X-Yuklab-Ruxsat') === '1'; })
+            .catch(function () { return false; });
     }
 
     function himoyalanganCanvasKorsat(manzil) {
@@ -120,17 +120,8 @@
 
         function zaxiraObyekt() {
             ramka.innerHTML =
-                '<object data="' + manzil + '#toolbar=0&navpanes=0&scrollbar=1" type="application/pdf">' +
-                    '<div class="pdfm-fallback">' +
-                        '<i class="fas fa-file-pdf"></i>' +
-                        '<strong>Hujjatni shu oynada ko\'rsatib bo\'lmadi</strong>' +
-                        '<span>Muallif yuklab olishga ruxsat bermagan.</span>' +
-                        '<div class="pdfm-fallback-btns">' +
-                            '<a class="read-btn" data-no-modal target="_blank" rel="noopener" href="' + manzil + '">' +
-                                '<i class="fas fa-up-right-from-square"></i> Yangi oynada o\'qish</a>' +
-                        '</div>' +
-                    '</div>' +
-                '</object>';
+                '<iframe src="' + manzil + '#toolbar=0&navpanes=0&scrollbar=1" title="PDF hujjat" ' +
+                'style="width:100%;height:100%;border:0;display:block;"></iframe>';
         }
 
         function chiz() {
@@ -186,9 +177,13 @@
         }).catch(zaxiraObyekt);
     }
 
-    function och(manzil, nom) {
+    function och(manzil, nom, linkRuxsat) {
         yarat();
         oxirgiFokus = document.activeElement;
+        if (linkRuxsat === '0') {
+            korsat(manzil, nom, false);
+            return;
+        }
         ruxsatniBil(manzil).then(function (yuklashMumkin) {
             korsat(manzil, nom, yuklashMumkin);
         });
@@ -201,6 +196,7 @@
         yuklashTugmasi.style.display = yuklashMumkin ? '' : 'none';
         ruxsatNishon.style.display = yuklashMumkin ? 'none' : 'inline-flex';
         yangiOynaTugmasi.setAttribute('href', manzil);
+        yangiOynaTugmasi.style.display = yuklashMumkin ? '' : 'none';
 
         document.body.classList.toggle('pdfm-protected', himoyalanganRejim);
         oyna.classList.add('is-open');
@@ -213,19 +209,8 @@
         }
 
         ramka.innerHTML =
-            '<object data="' + manzil + '" type="application/pdf">' +
-                '<div class="pdfm-fallback">' +
-                    '<i class="fas fa-file-pdf"></i>' +
-                    '<strong>Hujjatni shu oynada ko\'rsatib bo\'lmadi</strong>' +
-                    '<span>Brauzeringiz PDF ni sayt ichida ochmayapti. Quyidagilardan birini tanlang:</span>' +
-                    '<div class="pdfm-fallback-btns">' +
-                        '<a class="read-btn" data-no-modal target="_blank" rel="noopener" href="' + manzil + '">' +
-                            '<i class="fas fa-up-right-from-square"></i> Yangi oynada ochish</a>' +
-                        '<a class="download-btn" download href="' + manzil + '">' +
-                            '<i class="fas fa-download"></i> Yuklab olish</a>' +
-                    '</div>' +
-                '</div>' +
-            '</object>';
+            '<iframe src="' + manzil + '" title="PDF hujjat" ' +
+            'style="width:100%;height:100%;border:0;display:block;"></iframe>';
     }
 
     function yop() {
@@ -250,7 +235,11 @@
         var nom = (havola.closest('.pp-card, .pp-row, .tp-card, .tp-row, article') || {}).querySelector
             ? (havola.closest('.pp-card, .pp-row, .tp-card, .tp-row, article').querySelector('h3, h4, .pp-title, .pp-card-title') || {}).textContent
             : '';
-        och(havola.getAttribute('href'), (nom || havola.textContent || '').trim());
+        och(
+            havola.getAttribute('href'),
+            (nom || havola.textContent || '').trim(),
+            havola.dataset ? havola.dataset.yuklab : undefined
+        );
     });
 
     document.addEventListener('keydown', function (e) {

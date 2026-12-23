@@ -117,18 +117,63 @@ class YuklabOlishRuxsatiTests(TestCase):
         self.assertEqual(resp["X-Yuklab-Ruxsat"], "1")
         self.assertIn(b"maxfiy-mazmun", self._bayt(resp))
 
-    def test_04_muallif_oz_faylini_har_doim_yuklab_ola_oladi(self):
+    def test_04_yuklab_olish_checkboxi_hamma_joyda_bir_xil_ishlaydi(self):
+        # Muallifning o'zi kirgan bo'lsa ham checkbox belgilanmagan ish yuklab olinmaydi
         self._kirish(self.muallif)
-        resp = self.client.get(self.yopiq.fayl.url, HTTP_SEC_FETCH_DEST="document")
-        self.assertEqual(resp["X-Yuklab-Ruxsat"], "1")
-        self.assertIn(b"maxfiy-mazmun", self._bayt(resp))
-
-        # Boshqa foydalanuvchiga esa ruxsat yo'q
-        self.client.logout()
-        self._kirish(self.begona)
         resp = self.client.get(self.yopiq.fayl.url, HTTP_SEC_FETCH_DEST="document")
         self.assertEqual(resp["X-Yuklab-Ruxsat"], "0")
         self.assertNotIn(b"maxfiy-mazmun", self._bayt(resp))
+
+        # Checkbox belgilangan ish esa yuklab olinadi
+        resp_ok = self.client.get(self.ochiq.fayl.url, HTTP_SEC_FETCH_DEST="document")
+        self.assertEqual(resp_ok["X-Yuklab-Ruxsat"], "1")
+        self.assertIn(b"maxfiy-mazmun", self._bayt(resp_ok))
+
+        # /article/ va /teacher1/<id>/ sahifalarida yopiq ishda download tugmasi chiqmaydi
+        for url in (reverse("article"), reverse("teacher1", kwargs={"id": self.muallif.id})):
+            html = self.client.get(url).content.decode("utf-8")
+            self.assertNotIn(f'href="{self.yopiq.get_fayl_url}" download', html)
+            self.assertIn(f'href="{self.ochiq.get_fayl_url}" download', html)
+
+        # /book/ sahifasi va eski (yuklab_olish berilmagan) yozuvlar: default=False bo'ladi
+        eski_kitob = oquvIshlari.objects.create(
+            turi="Darslik", nomi="Eski kitob", muallif=self.muallif,
+            ish_mualliflari="Muallifov", sana=date(2025, 1, 1), betlar_soni=50,
+            fayl=SimpleUploadedFile("eski_kitob.pdf", PDF_BAYT, content_type="application/pdf"),
+            foreveryone=True,
+        )
+        self.assertFalse(eski_kitob.yuklab_olish)
+        ochiq_kitob = oquvIshlari.objects.create(
+            turi="Darslik", nomi="Ochiq kitob", muallif=self.muallif,
+            ish_mualliflari="Muallifov", sana=date(2025, 1, 2), betlar_soni=60,
+            fayl=SimpleUploadedFile("ochiq_kitob.pdf", PDF_BAYT, content_type="application/pdf"),
+            foreveryone=True, yuklab_olish=True,
+        )
+        book_html = self.client.get(reverse("book")).content.decode("utf-8")
+        self.assertNotIn(f'href="{eski_kitob.get_fayl_url}" download', book_html)
+        self.assertIn(f'href="{ochiq_kitob.get_fayl_url}" download', book_html)
+
+        # Kabinetdagi /ilmiy_ishlari/ va /oquv_ishlari/ sahifalarida data-yuklab va tugma yozuvi checkboxga bog'liq
+        ilmiy_html = self.client.get(reverse("ilmiy_ishlari", kwargs={"user_id": self.muallif.id})).content.decode("utf-8")
+        self.assertIn(f'href="{self.yopiq.get_fayl_url}"', ilmiy_html)
+        self.assertIn('data-yuklab="0"', ilmiy_html)
+        self.assertIn('data-yuklab="1"', ilmiy_html)
+        self.assertIn("Ko'rish", ilmiy_html)
+        self.assertIn("Yuklab olish", ilmiy_html)
+
+        oquv_html = self.client.get(reverse("oquv_ishlari", kwargs={"user_id": self.muallif.id})).content.decode("utf-8")
+        self.assertIn(f'href="{eski_kitob.get_fayl_url}"', oquv_html)
+        self.assertIn('data-yuklab="0"', oquv_html)
+        self.assertIn('data-yuklab="1"', oquv_html)
+        self.assertIn("Ko'rish", oquv_html)
+        self.assertIn("Yuklab olish", oquv_html)
+
+        # Boshqa foydalanuvchiga ham yopiq ish yuklab olinmaydi
+        self.client.logout()
+        self._kirish(self.begona)
+        resp_begona = self.client.get(self.yopiq.fayl.url, HTTP_SEC_FETCH_DEST="document")
+        self.assertEqual(resp_begona["X-Yuklab-Ruxsat"], "0")
+        self.assertNotIn(b"maxfiy-mazmun", self._bayt(resp_begona))
 
     def test_05_yopiq_ish_faylini_faqat_muallif_va_rahbariyat_koradi(self):
         yashirin = ilmiy_ishlari.objects.create(

@@ -785,3 +785,43 @@
         boshla();
     }
 })();
+
+/* ==========================================================================
+   CSP-safe global hodisalar (inline onclick/onchange/onsubmit o'rniga)
+   ========================================================================== */
+(function () {
+    document.addEventListener('click', function (e) {
+        var themeBtn = e.target.closest ? e.target.closest('#themeToggleBtn') : null;
+        if (themeBtn && typeof window.toggleDarkMode === 'function') {
+            window.toggleDarkMode();
+            return;
+        }
+        var eyeBtn = e.target.closest ? e.target.closest('.pp-eye[data-toggle-target]') : null;
+        if (eyeBtn) {
+            var targetId = eyeBtn.getAttribute('data-toggle-target');
+            var maydon = targetId ? document.getElementById(targetId) : null;
+            if (!maydon) return;
+            var belgi = eyeBtn.querySelector('i');
+            var ochiq = maydon.type === 'password';
+            maydon.type = ochiq ? 'text' : 'password';
+            if (belgi) belgi.className = ochiq ? 'fas fa-eye-slash' : 'fas fa-eye';
+            eyeBtn.setAttribute('aria-pressed', String(ochiq));
+        }
+    });
+
+    document.addEventListener('change', function (e) {
+        var el = e.target;
+        if (el && el.hasAttribute && el.hasAttribute('data-auto-submit') && el.form) {
+            el.form.submit();
+        }
+    });
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (form && form.hasAttribute && form.hasAttribute('data-confirm')) {
+            if (!window.confirm(form.getAttribute('data-confirm'))) {
+                e.preventDefault();
+            }
+        }
+    });
+})();

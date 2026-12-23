@@ -20,7 +20,7 @@
             </div>
             <div class="pp-stats">
                 <span class="pp-pill"><i class="fas fa-file-alt"></i> {{ maqolalar|length }} ta ish</span>
-                <span class="pp-pill"><i class="fas fa-user-graduate"></i> {{ top_mualliflar|length }} ta muallif</span>
+                <span class="pp-pill"><i class="fas fa-user-graduate"></i> {{ faol_mualliflar_soni|default:0 }} ta muallif</span>
             </div>
         </header>
 
@@ -78,10 +78,10 @@
                             </a>
                             {% endif %}
                             {% if maqola.get_fayl_url %}
-                            <a href="{{ maqola.get_fayl_url }}" target="_blank" class="read-btn">
+                            <a href="{{ maqola.get_fayl_url }}" target="_blank" class="read-btn" data-yuklab="{% if maqola.yuklab_olish %}1{% else %}0{% endif %}">
                                 <i class="fas fa-book-reader"></i> <span data-i18n="read">O'qish</span>
                             </a>
-                            {% if maqola.yuklab_olish or foydalanuvchi.id == maqola.muallif_id %}
+                            {% if maqola.yuklab_olish %}
                             <a href="{{ maqola.get_fayl_url }}" download class="download-btn">
                                 <i class="fas fa-download"></i> <span data-i18n="download">Yuklab olish</span>
                             </a>
@@ -112,7 +112,7 @@
                     {% for muallif in top_mualliflar %}
                     <a class="pp-author" href="{% url 'teacher1' id=muallif.id %}">
                         <div class="pp-author-ava">
-                            {% if muallif.image %}<img src="{{ muallif.get_image_url }}" alt="{{ muallif }}">{% else %}👨‍🎓{% endif %}
+                            {% if muallif.image %}<img src="{{ muallif.get_image_url }}" alt="{{ muallif }}" loading="lazy" decoding="async">{% else %}👨‍🎓{% endif %}
                         </div>
                         <div class="pp-author-info">
                             <h5>{{ muallif.ism }} {{ muallif.familiya }}</h5>

@@ -57,10 +57,10 @@
         <!-- ── Statistika ── -->
         <div class="tp-stats">
             <div class="tp-stat">
-                <div class="tp-stat-icon"><i class="fas fa-book"></i></div>
+                <div class="tp-stat-icon"><i class="fas fa-file-alt"></i></div>
                 <div>
-                    <div class="tp-stat-num">{{ kitoblar_soni|default:0 }}</div>
-                    <div class="tp-stat-label" data-i18n="books_label">Kitob va qo'llanma</div>
+                    <div class="tp-stat-num">{{ maqolalar_soni|default:0 }}</div>
+                    <div class="tp-stat-label" data-i18n="articles_label">Ilmiy maqola</div>
                 </div>
             </div>
             <div class="tp-stat">
@@ -71,71 +71,66 @@
                 </div>
             </div>
             <div class="tp-stat">
-                <div class="tp-stat-icon"><i class="fas fa-file-alt"></i></div>
+                <div class="tp-stat-icon"><i class="fas fa-book"></i></div>
                 <div>
-                    <div class="tp-stat-num">{{ maqolalar_soni|default:0 }}</div>
-                    <div class="tp-stat-label" data-i18n="articles_label">Ilmiy maqola</div>
+                    <div class="tp-stat-num">{{ kitoblar_soni|default:0 }}</div>
+                    <div class="tp-stat-label" data-i18n="books_label">Kitob va qo'llanma</div>
                 </div>
             </div>
         </div>
 
         <!-- ── Tablar ── -->
         <div class="tp-tabs" role="tablist">
-            <button type="button" class="tp-tab active" data-panel="books">
-                <i class="fas fa-book"></i> <span>Kitoblar</span>
-                <span class="tp-tab-count">{{ kitoblar_soni|default:0 }}</span>
+            <button type="button" class="tp-tab active" data-panel="articles">
+                <i class="fas fa-file-alt"></i> <span>Maqolalar</span>
+                <span class="tp-tab-count">{{ maqolalar_soni|default:0 }}</span>
             </button>
             <button type="button" class="tp-tab" data-panel="videos">
                 <i class="fas fa-video"></i> <span>Video darslar</span>
                 <span class="tp-tab-count">{{ videolar_soni|default:0 }}</span>
             </button>
-            <button type="button" class="tp-tab" data-panel="articles">
-                <i class="fas fa-file-alt"></i> <span>Maqolalar</span>
-                <span class="tp-tab-count">{{ maqolalar_soni|default:0 }}</span>
+            <button type="button" class="tp-tab" data-panel="books">
+                <i class="fas fa-book"></i> <span>Kitoblar</span>
+                <span class="tp-tab-count">{{ kitoblar_soni|default:0 }}</span>
             </button>
         </div>
 
-        <!-- ── Kitoblar ── -->
-        <section class="tp-panel active" id="tp-books">
+        <!-- ── Maqolalar ── -->
+        <section class="tp-panel active" id="tp-articles">
             <div class="tp-head">
-                <h2>Yozilgan kitoblar</h2>
-                <span class="tp-count">{{ kitoblar_soni|default:0 }} ta</span>
+                <h2>Ilmiy maqolalar</h2>
+                <span class="tp-count">{{ maqolalar_soni|default:0 }} ta</span>
             </div>
 
-            <div class="tp-grid">
-                {% for kitob in kitoblar %}
-                <article class="tp-card">
-                    <div class="tp-cover">
-                        {% if kitob.image %}
-                        <img src="{{ kitob.get_image_url }}" alt="{{ kitob.nomi }}">
-                        {% else %}
-                        <i class="fas fa-book-open"></i>
-                        {% endif %}
-                    </div>
-                    <div class="tp-body">
-                        <h3 class="tp-card-title">{{ kitob.nomi }}</h3>
+            <div class="tp-list">
+                {% for maqola in maqolalar %}
+                <article class="tp-row">
+                    <div class="tp-row-icon"><i class="fas fa-file-alt"></i></div>
+                    <div class="tp-row-main">
+                        <h3 class="tp-card-title">{{ maqola.nomi }}</h3>
                         <div class="tp-meta">
-                            <span class="tp-tag">{{ kitob.turi }}</span>
-                            <span>{{ kitob.sana|date:"Y" }}</span>
-                            {% if kitob.betlar_soni %}<span>{{ kitob.betlar_soni }} bet</span>{% endif %}
+                            <span class="tp-tag">{{ maqola.turi }}</span>
+                            {% if maqola.kategoriya %}<span>{{ maqola.kategoriya }}</span>{% endif %}
+                            <span>{{ maqola.sana|date:"d/m/Y" }}</span>
                         </div>
-                        <div class="tp-actions">
-                            <a href="{{ kitob.get_fayl_url }}" target="_blank" class="read-btn">
-                                <i class="fas fa-book-reader"></i> <span data-i18n="read">O'qish</span>
-                            </a>
-                            {% if kitob.yuklab_olish or foydalanuvchi.id == kitob.muallif_id %}
-                            <a href="{{ kitob.get_fayl_url }}" download class="download-btn">
-                                <i class="fas fa-download"></i> <span data-i18n="download">Yuklab olish</span>
-                            </a>
-                            {% endif %}
-                        </div>
+                        {% if maqola.haqida %}<p class="tp-text">{{ maqola.haqida }}</p>{% endif %}
+                    </div>
+                    <div class="tp-actions">
+                        <a href="{{ maqola.get_fayl_url }}" target="_blank" class="read-btn" data-yuklab="{% if maqola.yuklab_olish %}1{% else %}0{% endif %}">
+                            <i class="fas fa-book-reader"></i> <span data-i18n="read">O'qish</span>
+                        </a>
+                        {% if maqola.yuklab_olish %}
+                        <a href="{{ maqola.get_fayl_url }}" download class="download-btn">
+                            <i class="fas fa-download"></i> <span data-i18n="download">Yuklab olish</span>
+                        </a>
+                        {% endif %}
                     </div>
                 </article>
                 {% empty %}
                 <div class="tp-empty">
-                    <div class="tp-empty-icon"><i class="fas fa-book"></i></div>
-                    <strong data-i18n="no_books">Hozircha kitob qo'shilmagan</strong>
-                    <span>Bu o'qituvchining ommaviy kitob va qo'llanmalari yo'q.</span>
+                    <div class="tp-empty-icon"><i class="fas fa-file-alt"></i></div>
+                    <strong data-i18n="no_articles">Hozircha maqola yo'q</strong>
+                    <span>Bu o'qituvchining ommaviy ilmiy ishlari topilmadi.</span>
                 </div>
                 {% endfor %}
             </div>
@@ -151,7 +146,7 @@
             <div class="tp-grid tp-grid-wide">
                 {% for vid in video %}
                 <article class="tp-card">
-                    <div class="tp-thumb" onclick="tpOpenVideo(this)">
+                    <div class="tp-thumb">
                         <video preload="metadata" class="tp-video">
                             <source src="{% url 'serve_video' vid.id %}" type="video/mp4">
                         </video>
@@ -175,42 +170,47 @@
             </div>
         </section>
 
-        <!-- ── Maqolalar ── -->
-        <section class="tp-panel" id="tp-articles">
+        <!-- ── Kitoblar ── -->
+        <section class="tp-panel" id="tp-books">
             <div class="tp-head">
-                <h2>Ilmiy maqolalar</h2>
-                <span class="tp-count">{{ maqolalar_soni|default:0 }} ta</span>
+                <h2>Yozilgan kitoblar</h2>
+                <span class="tp-count">{{ kitoblar_soni|default:0 }} ta</span>
             </div>
 
-            <div class="tp-list">
-                {% for maqola in maqolalar %}
-                <article class="tp-row">
-                    <div class="tp-row-icon"><i class="fas fa-file-alt"></i></div>
-                    <div class="tp-row-main">
-                        <h3 class="tp-card-title">{{ maqola.nomi }}</h3>
-                        <div class="tp-meta">
-                            <span class="tp-tag">{{ maqola.turi }}</span>
-                            {% if maqola.kategoriya %}<span>{{ maqola.kategoriya }}</span>{% endif %}
-                            <span>{{ maqola.sana|date:"d/m/Y" }}</span>
-                        </div>
-                        {% if maqola.haqida %}<p class="tp-text">{{ maqola.haqida }}</p>{% endif %}
-                    </div>
-                    <div class="tp-actions">
-                        <a href="{{ maqola.get_fayl_url }}" target="_blank" class="read-btn">
-                            <i class="fas fa-book-reader"></i> <span data-i18n="read">O'qish</span>
-                        </a>
-                        {% if maqola.yuklab_olish or foydalanuvchi.id == maqola.muallif_id %}
-                        <a href="{{ maqola.get_fayl_url }}" download class="download-btn">
-                            <i class="fas fa-download"></i> <span data-i18n="download">Yuklab olish</span>
-                        </a>
+            <div class="tp-grid">
+                {% for kitob in kitoblar %}
+                <article class="tp-card">
+                    <div class="tp-cover">
+                        {% if kitob.image %}
+                        <img src="{{ kitob.get_image_url }}" alt="{{ kitob.nomi }}">
+                        {% else %}
+                        <i class="fas fa-book-open"></i>
                         {% endif %}
+                    </div>
+                    <div class="tp-body">
+                        <h3 class="tp-card-title">{{ kitob.nomi }}</h3>
+                        <div class="tp-meta">
+                            <span class="tp-tag">{{ kitob.turi }}</span>
+                            <span>{{ kitob.sana|date:"Y" }}</span>
+                            {% if kitob.betlar_soni %}<span>{{ kitob.betlar_soni }} bet</span>{% endif %}
+                        </div>
+                        <div class="tp-actions">
+                            <a href="{{ kitob.get_fayl_url }}" target="_blank" class="read-btn" data-yuklab="{% if kitob.yuklab_olish %}1{% else %}0{% endif %}">
+                                <i class="fas fa-book-reader"></i> <span data-i18n="read">O'qish</span>
+                            </a>
+                            {% if kitob.yuklab_olish %}
+                            <a href="{{ kitob.get_fayl_url }}" download class="download-btn">
+                                <i class="fas fa-download"></i> <span data-i18n="download">Yuklab olish</span>
+                            </a>
+                            {% endif %}
+                        </div>
                     </div>
                 </article>
                 {% empty %}
                 <div class="tp-empty">
-                    <div class="tp-empty-icon"><i class="fas fa-file-alt"></i></div>
-                    <strong data-i18n="no_articles">Hozircha maqola yo'q</strong>
-                    <span>Bu o'qituvchining ommaviy ilmiy ishlari topilmadi.</span>
+                    <div class="tp-empty-icon"><i class="fas fa-book"></i></div>
+                    <strong data-i18n="no_books">Hozircha kitob qo'shilmagan</strong>
+                    <span>Bu o'qituvchining ommaviy kitob va qo'llanmalari yo'q.</span>
                 </div>
                 {% endfor %}
             </div>
@@ -278,5 +278,11 @@
         video.currentTime = 0;
         video.play();
     }
+
+    document.querySelectorAll('.tp-thumb').forEach(function (wrap) {
+        wrap.addEventListener('click', function () {
+            tpOpenVideo(wrap);
+        });
+    });
 </script>
 {% endblock %}

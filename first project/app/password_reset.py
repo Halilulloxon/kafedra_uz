@@ -123,9 +123,11 @@ def yuborish_tiklash_email(foydalanuvchi: Foydalanuvchilar, reset_url: str) -> b
         f"Hurmat bilan,\nKafedralar.uz platformasi"
     )
 
-    logo_path = os.path.join(
-        settings.BASE_DIR, "static", "app", "app-assets", "images", "logo", "logo-dark.png"
-    )
+    logo_candidates = [
+        os.path.join(settings.BASE_DIR, "static", "app", "app-assets", "images", "logo", "logo.png"),
+        os.path.join(settings.BASE_DIR, "app", "static", "app", "app-assets", "images", "logo", "logo.png"),
+    ]
+    logo_path = next((p for p in logo_candidates if os.path.exists(p)), logo_candidates[0])
     has_logo = os.path.exists(logo_path)
     logo_html = (
         '<div style="margin-bottom:16px;"><img src="cid:logo_image" alt="Kafedralar.uz" '
@@ -195,7 +197,7 @@ def yuborish_tiklash_email(foydalanuvchi: Foydalanuvchilar, reset_url: str) -> b
                 with open(logo_path, "rb") as f:
                     logo = MIMEImage(f.read())
                     logo.add_header("Content-ID", "<logo_image>")
-                    logo.add_header("Content-Disposition", "inline", filename="logo-dark.png")
+                    logo.add_header("Content-Disposition", "inline", filename="logo.png")
                     email.attach(logo)
             except OSError:
                 pass

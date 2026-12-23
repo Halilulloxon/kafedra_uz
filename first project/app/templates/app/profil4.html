@@ -241,9 +241,8 @@
                                             <div class="input-group-prepend">
                                                 <span class="input-group-text bg-white border-right-0"><i class="fas fa-user-graduate text-muted"></i></span>
                                             </div>
-                                            <input type="text" id="authorSearchGlobal" class="form-control border-left-0" 
-                                                   placeholder="Muallif ismi, familiyasi yoki kafedrasi bo'yicha qidiring..." 
-                                                   onkeyup="filterAuthorsList()">
+                                            <input type="text" id="authorSearchGlobal" class="form-control border-left-0"
+                                                   placeholder="Muallif ismi, familiyasi yoki kafedrasi bo'yicha qidiring...">
                                         </div>
                                     </div>
                                     <div class="col-md-4 col-12 d-flex justify-content-md-end">
@@ -295,8 +294,8 @@
                                                         <strong class="text-danger font-medium-1">{{ t.jami_count }}</strong>
                                                     </div>
                                                 </div>
-                                                <button class="btn btn-outline-primary btn-sm btn-block rounded-pill font-small-2 py-1"
-                                                        onclick='openProrektorTeacherModal({{ forloop.counter0 }})'>
+                                                <button type="button" class="btn btn-outline-primary btn-sm btn-block rounded-pill font-small-2 py-1"
+                                                        data-pr-teacher-idx="{{ forloop.counter0 }}">
                                                     <i class="fas fa-eye mr-1"></i> Ko'rish
                                                 </button>
                                             </div>
@@ -321,7 +320,7 @@
                                     <small class="text-muted">Har bir fakultetning umumiy ko'rsatkichlari va chuqur tahliliy hisoboti</small>
                                 </div>
                                 <div class="mt-2 mt-md-0">
-                                    <button class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-sm font-weight-bold" onclick="exportTableToExcel('facultiesMainTable', 'Universitet_Fakultetlar_Tahlili')">
+                                    <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-sm font-weight-bold" data-export-table="facultiesMainTable" data-export-prefix="Universitet_Fakultetlar_Tahlili">
                                         <i class="fas fa-file-excel mr-1"></i> Excel
                                     </button>
                                 </div>
@@ -397,7 +396,7 @@
                                         <small class="text-muted">Universitetning barcha kafedralari va ularning alohida faoliyat ko'rsatkichlari</small>
                                     </div>
                                     <div class="mt-2 mt-md-0 d-flex" style="gap:8px;">
-                                        <button class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-sm font-weight-bold" onclick="exportTableToExcel('departmentsMainTable', 'Universitet_Kafedralar_Tahlili')">
+                                        <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-sm font-weight-bold" data-export-table="departmentsMainTable" data-export-prefix="Universitet_Kafedralar_Tahlili">
                                             <i class="fas fa-file-excel mr-1"></i> Excel
                                         </button>
                                     </div>
@@ -405,11 +404,11 @@
                                 <!-- Fakultet bo'yicha filter tugmalari -->
                                 <div class="mt-3 d-flex flex-wrap align-items-center">
                                     <span class="font-small-2 text-muted font-weight-bold mr-2"><i class="fas fa-filter mr-1"></i> Fakultet filtri:</span>
-                                    <button class="btn btn-sm btn-secondary rounded-pill px-3 mr-1 mb-1 kafedra-filter-btn active" onclick="filterKafedraByFaculty('all', this)">
+                                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3 mr-1 mb-1 kafedra-filter-btn active" data-filter-faculty="all">
                                         Barchasi ({{ kafedralar_stat|length }})
                                     </button>
                                     {% for f in fakultetlar_stat %}
-                                    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 mr-1 mb-1 kafedra-filter-btn" onclick="filterKafedraByFaculty('{{ f.nomi|escapejs }}', this)">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mr-1 mb-1 kafedra-filter-btn" data-filter-faculty="{{ f.nomi }}">
                                         {{ f.nomi }}
                                     </button>
                                     {% endfor %}
@@ -823,6 +822,24 @@
             var fileName = filenamePrefix + "_" + new Date().toISOString().slice(0,10) + ".xlsx";
             XLSX.writeFile(wb, fileName);
         }
+
+        var prSearchInput = document.getElementById('authorSearchGlobal');
+        if (prSearchInput) prSearchInput.addEventListener('keyup', filterAuthorsList);
+        document.querySelectorAll('[data-pr-teacher-idx]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                openProrektorTeacherModal(parseInt(btn.getAttribute('data-pr-teacher-idx'), 10));
+            });
+        });
+        document.querySelectorAll('[data-export-table]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                exportTableToExcel(btn.getAttribute('data-export-table'), btn.getAttribute('data-export-prefix'));
+            });
+        });
+        document.querySelectorAll('.kafedra-filter-btn[data-filter-faculty]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                filterKafedraByFaculty(btn.getAttribute('data-filter-faculty'), btn);
+            });
+        });
     </script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 {% endblock %}

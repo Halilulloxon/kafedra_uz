@@ -19,7 +19,7 @@
             <!-- ── Chap panel ── -->
             <div class="pp-auth-brand">
                 <div class="pp-auth-logo">
-                    <img src="{% static 'app/app-assets/images/logo/logo.png' %}" alt="Kafedralar.uz">
+                    <img src="{% static 'app/app-assets/images/logo/logo-mark.png' %}?v=20261223" alt="Kafedralar.uz">
                     Kafedralar.uz
                 </div>
                 <h2>Ilmiy va uslubiy ishlarngiz bir joyda</h2>
@@ -85,7 +85,7 @@
                             <i class="fas fa-lock"></i>
                             <input type="password" id="password" name="password" placeholder="Parolingiz"
                                    required autocomplete="current-password">
-                            <button type="button" class="pp-eye" onclick="ppToggleParol('password', this)"
+                            <button type="button" class="pp-eye" data-toggle-target="password"
                                     aria-label="Parolni ko'rsatish" aria-pressed="false">
                                 <i class="fas fa-eye"></i>
                             </button>

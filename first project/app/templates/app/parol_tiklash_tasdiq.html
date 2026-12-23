@@ -55,7 +55,7 @@
             <!-- ── Chap panel ── -->
             <div class="pp-auth-brand">
                 <div class="pp-auth-logo">
-                    <img src="{% static 'app/app-assets/images/logo/logo.png' %}" alt="Kafedralar.uz">
+                    <img src="{% static 'app/app-assets/images/logo/logo-mark.png' %}?v=20261223" alt="Kafedralar.uz">
                     Kafedralar.uz
                 </div>
                 <h2>Yangi parol o'rnating</h2>
@@ -138,7 +138,7 @@
                                        aria-invalid="false"
                                        aria-describedby="parol-rules"
                                        data-error="parol-error">
-                                <button type="button" class="pp-eye" onclick="ppToggleParol('parol', this)"
+                                <button type="button" class="pp-eye" data-toggle-target="parol"
                                         aria-label="Yangi parolni ko'rsatish" aria-pressed="false">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -161,7 +161,7 @@
                                        enterkeyhint="done"
                                        aria-invalid="false"
                                        data-error="tasdiq-error">
-                                <button type="button" class="pp-eye" onclick="ppToggleParol('parolni_tasdiqlang', this)"
+                                <button type="button" class="pp-eye" data-toggle-target="parolni_tasdiqlang"
                                         aria-label="Tasdiqlash parolini ko'rsatish" aria-pressed="false">
                                     <i class="fas fa-eye"></i>
                                 </button>

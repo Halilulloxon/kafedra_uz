@@ -6,7 +6,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}Kafedralar.uz — Universitet Bilim Markazi{% endblock %}</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{% static 'app/app-assets/images/ico/favicon-64.png' %}?v=20261223">
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'app/app-assets/images/ico/favicon.ico' %}?v=20261223">
+    <link rel="apple-touch-icon" href="{% static 'app/app-assets/images/ico/apple-icon-120.png' %}?v=20261223">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="{% static 'yangi/style.css' %}?v=20260924b" />
     <link rel="stylesheet" href="{% static 'yangi/pages.css' %}?v=20260924f" />
@@ -31,8 +36,8 @@
 {% include "app/partials/footer.html" %}
 
 <script src="{% static 'yangi/main.js' %}?v=20260923"></script>
-<script src="{% static 'app/assets/js/theme-dark-lang.js' %}?v=20260924a"></script>
-<script src="{% static 'app/assets/js/pdf-modal.js' %}?v=20261218"></script>
+<script src="{% static 'app/assets/js/theme-dark-lang.js' %}?v=20261223"></script>
+<script src="{% static 'app/assets/js/pdf-modal.js' %}?v=20261223b"></script>
 <script src="{% static 'app/assets/js/flatpickr.min.js' %}"></script>
 <script src="{% static 'app/assets/js/date-init.js' %}?v=20260925"></script>
 {% if request.session.user_id or user.is_authenticated %}

@@ -85,7 +85,7 @@
                     {% for kitob in songgi_kitoblar|slice:":3" %}
                     <div class="hp-book-cover">
                         {% if kitob.image %}
-                        <img src="{{ kitob.get_image_url }}" alt="{{ kitob.nomi }}">
+                        <img src="{{ kitob.get_image_url }}" alt="{{ kitob.nomi }}" loading="lazy" decoding="async">
                         {% else %}
                         <i class="fas fa-book-open"></i>
                         {% endif %}
@@ -105,7 +105,7 @@
             {% with oqituvchi=faol_oqituvchilar.0 %}
             <a class="hp-tile hp-tile-teacher hp-reveal" href="{% url 'teacher1' id=oqituvchi.id %}">
                 <div class="hp-teacher-ava">
-                    {% if oqituvchi.image %}<img src="{{ oqituvchi.get_image_url }}" alt="{{ oqituvchi }}">{% else %}👨‍🎓{% endif %}
+                    {% if oqituvchi.image %}<img src="{{ oqituvchi.get_image_url }}" alt="{{ oqituvchi }}" loading="lazy" decoding="async">{% else %}👨‍🎓{% endif %}
                 </div>
                 <h2 class="hp-tile-title">{{ oqituvchi.ism }} {{ oqituvchi.familiya }}</h2>
                 <p class="hp-tile-text">{{ oqituvchi.kafedra|default:"Kafedra ko'rsatilmagan" }}</p>
@@ -180,7 +180,7 @@
                 <article class="pp-card">
                     <div class="pp-cover">
                         {% if kitob.image %}
-                        <img src="{{ kitob.get_image_url }}" alt="{{ kitob.nomi }}">
+                        <img src="{{ kitob.get_image_url }}" alt="{{ kitob.nomi }}" loading="lazy" decoding="async">
                         {% else %}
                         <i class="fas fa-book-open"></i>
                         {% endif %}
@@ -193,7 +193,7 @@
                             {% if kitob.betlar_soni %}<span>{{ kitob.betlar_soni }} bet</span>{% endif %}
                         </div>
                         <div class="pp-card-actions">
-                            <a href="{{ kitob.get_fayl_url }}" target="_blank" class="read-btn">
+                            <a href="{{ kitob.get_fayl_url }}" target="_blank" class="read-btn" data-yuklab="{% if kitob.yuklab_olish %}1{% else %}0{% endif %}">
                                 <i class="fas fa-book-reader"></i> <span data-i18n="read">O'qish</span>
                             </a>
                         </div>

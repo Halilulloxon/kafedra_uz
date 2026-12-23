@@ -20,7 +20,7 @@
             </div>
             <div class="pp-stats">
                 <span class="pp-pill"><i class="fas fa-book"></i> {{ kitoblar|length }} ta kitob</span>
-                <span class="pp-pill"><i class="fas fa-user-graduate"></i> {{ top_mualliflar|length }} ta muallif</span>
+                <span class="pp-pill"><i class="fas fa-user-graduate"></i> {{ faol_mualliflar_soni|default:0 }} ta muallif</span>
             </div>
         </header>
 
@@ -54,7 +54,7 @@
                              data-name="{{ kitob.nomi|lower }} {{ kitob.ish_mualliflari|lower }}">
                         <div class="pp-cover">
                             {% if kitob.image %}
-                            <img src="{{ kitob.get_image_url }}" alt="{{ kitob.nomi }}">
+                            <img src="{{ kitob.get_image_url }}" alt="{{ kitob.nomi }}" loading="lazy" decoding="async">
                             {% else %}
                             <i class="fas fa-book-open"></i>
                             {% endif %}
@@ -76,10 +76,10 @@
                             </div>
 
                             <div class="pp-card-actions">
-                                <a href="{{ kitob.get_fayl_url }}" target="_blank" class="read-btn">
+                                <a href="{{ kitob.get_fayl_url }}" target="_blank" class="read-btn" data-yuklab="{% if kitob.yuklab_olish %}1{% else %}0{% endif %}">
                                     <i class="fas fa-book-reader"></i> <span data-i18n="read">O'qish</span>
                                 </a>
-                                {% if kitob.yuklab_olish or foydalanuvchi.id == kitob.muallif_id %}
+                                {% if kitob.yuklab_olish %}
                                 <a href="{{ kitob.get_fayl_url }}" download class="download-btn">
                                     <i class="fas fa-download"></i> <span data-i18n="download">Yuklab olish</span>
                                 </a>
@@ -110,7 +110,7 @@
                     {% for muallif in top_mualliflar %}
                     <a class="pp-author" href="{% url 'teacher1' id=muallif.id %}">
                         <div class="pp-author-ava">
-                            {% if muallif.image %}<img src="{{ muallif.get_image_url }}" alt="{{ muallif }}">{% else %}👨‍🎓{% endif %}
+                            {% if muallif.image %}<img src="{{ muallif.get_image_url }}" alt="{{ muallif }}" loading="lazy" decoding="async">{% else %}👨‍🎓{% endif %}
                         </div>
                         <div class="pp-author-info">
                             <h5>{{ muallif.ism }} {{ muallif.familiya }}</h5>

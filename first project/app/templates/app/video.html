@@ -53,7 +53,7 @@
                          data-teacher="{{ vid.muallif.id }}"
                          data-name="{{ vid.nomi|lower }} {{ vid.muallif.ism|lower }} {{ vid.muallif.familiya|lower }}">
 
-                    <div class="vp-thumb" onclick="vpOpen(this)">
+                    <div class="vp-thumb">
                         {% if vid.video_link and vid.is_youtube and vid.youtube_thumbnail_url %}
                         <img src="{{ vid.youtube_thumbnail_url }}" alt="{{ vid.nomi }}" style="width:100%; height:100%; object-fit:cover; position:absolute; inset:0;">
                         <div class="vp-play"><div class="vp-play-btn" style="background:#e11d48;"><i class="fab fa-youtube"></i></div></div>
@@ -97,7 +97,7 @@
                             </a>
                             {% endif %}
                             {% if vid.video %}
-                            <a href="{% url 'serve_video' vid.id %}" class="watch-btn" onclick="return vpWatch(this)">
+                            <a href="{% url 'serve_video' vid.id %}" class="watch-btn" data-vp-watch="1">
                                 <i class="fas fa-play"></i> <span data-i18n="watch">Tomosha qilish</span>
                             </a>
                             <a href="{% url 'serve_video' vid.id %}" download class="download-btn">
@@ -206,6 +206,17 @@
         wrap.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return false;
     }
+
+    document.querySelectorAll('.vp-thumb').forEach(function (wrap) {
+        wrap.addEventListener('click', function () {
+            vpOpen(wrap);
+        });
+    });
+    document.querySelectorAll('.watch-btn[data-vp-watch]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            if (!vpWatch(btn)) e.preventDefault();
+        });
+    });
 
     // ── Qidiruv va o'qituvchi bo'yicha filtr ──
     (function () {

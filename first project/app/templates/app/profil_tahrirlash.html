@@ -121,10 +121,17 @@
 
                                             <!-- Ilmiy daraja -->
                                             <div class="form-group row">
-                                                <label class="col-md-3 label-control">Ilmiy daraja:</label>
+                                                <label for="ilmiy_daraja" class="col-md-3 label-control">Ilmiy daraja:</label>
                                                 <div class="col-md-9">
-                                                    <input type="text" name="ilmiy_daraja" class="form-control"
-                                                           value="{{ foydalanuvchi.ilmiy_daraja|default:'' }}">
+                                                    <select id="ilmiy_daraja" name="ilmiy_daraja" class="form-select form-control">
+                                                        <option value="" {% if not foydalanuvchi.ilmiy_daraja %}selected{% endif %}>Tanlang...</option>
+                                                        {% for key, label in ILMIY_DARAJALAR %}
+                                                        <option value="{{ key }}" {% if foydalanuvchi.ilmiy_daraja == key %}selected{% endif %}>{{ label }}</option>
+                                                        {% endfor %}
+                                                        {% if foydalanuvchi.ilmiy_daraja and not ilmiy_daraja_mavjud %}
+                                                        <option value="{{ foydalanuvchi.ilmiy_daraja }}" selected>{{ foydalanuvchi.ilmiy_daraja }}</option>
+                                                        {% endif %}
+                                                    </select>
                                                 </div>
                                             </div>
 

@@ -36,7 +36,7 @@ rejimga o'zi moslashadi.
     <!-- ── Forma ── -->
     <div class="kx-login-form">
         <h1>Tizimga kirish</h1>
-        <p class="kx-login-sub">Admin hisobingiz bilan kiring.</p>
+        <p class="kx-login-sub">Faqat administrator hisobi bilan kiring.</p>
 
         {% if form.errors and not form.non_field_errors %}
         <p class="errornote">
@@ -76,7 +76,8 @@ rejimga o'zi moslashadi.
             </div>
         </form>
 
-        <p class="kx-login-back">
+        <p class="kx-login-back" style="display:flex; flex-direction:column; gap:8px; align-items:center;">
+            <a href="{% url 'login' %}" style="font-weight:600;"><i class="fas fa-user-graduate"></i> O'qituvchi / Mudir / Dekan sifatida kirish</a>
             <a href="{% url 'index' %}"><i class="fas fa-arrow-left"></i> Asosiy saytga qaytish</a>
         </p>
     </div>

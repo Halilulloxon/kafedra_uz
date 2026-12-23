@@ -16,7 +16,7 @@
             <!-- ── Chap panel ── -->
             <div class="pp-auth-brand">
                 <div class="pp-auth-logo">
-                    <img src="{% static 'app/app-assets/images/logo/logo.png' %}" alt="Kafedralar.uz">
+                    <img src="{% static 'app/app-assets/images/logo/logo-mark.png' %}?v=20261223" alt="Kafedralar.uz">
                     Kafedralar.uz
                 </div>
                 <h2>Hamjamiyatga qo'shiling</h2>
@@ -98,8 +98,12 @@
                         </div>
                         <div class="pp-field">
                             <label for="ilmiy_daraja">Ilmiy daraja</label>
-                            <input type="text" id="ilmiy_daraja" name="ilmiy_daraja" value="{{ qiymatlar.ilmiy_daraja }}"
-                                   placeholder="Masalan: PhD, Bakalavr">
+                            <select id="ilmiy_daraja" name="ilmiy_daraja">
+                                <option value="">Tanlang...</option>
+                                {% for key, label in ilmiy_darajalar %}
+                                <option value="{{ key }}" {% if qiymatlar.ilmiy_daraja == key %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
                         </div>
                         <div class="pp-field">
                             <label for="gmail">Email <span class="pp-req">*</span></label>
@@ -175,7 +179,7 @@
                             <div class="pp-input-wrap">
                                 <i class="fas fa-lock"></i>
                                 <input type="password" id="parol" name="parol" {% if not google %}required{% endif %} autocomplete="new-password">
-                                <button type="button" class="pp-eye" onclick="ppToggleParol('parol', this)"
+                                <button type="button" class="pp-eye" data-toggle-target="parol"
                                         aria-label="Parolni ko'rsatish"><i class="fas fa-eye"></i></button>
                             </div>
                             <div class="pp-help" id="ppParolHelp">{% if google %}Ixtiyoriy — Google orqali kirasiz.{% else %}Kamida 6 ta belgi.{% endif %}</div>
@@ -187,7 +191,7 @@
                                 <i class="fas fa-lock"></i>
                                 <input type="password" id="parol_tasdiq" name="parolni_tasdiqlang" {% if not google %}required{% endif %}
                                        autocomplete="new-password">
-                                <button type="button" class="pp-eye" onclick="ppToggleParol('parol_tasdiq', this)"
+                                <button type="button" class="pp-eye" data-toggle-target="parol_tasdiq"
                                         aria-label="Parolni ko'rsatish"><i class="fas fa-eye"></i></button>
                             </div>
                             <div class="pp-help" id="ppMatchHelp"></div>

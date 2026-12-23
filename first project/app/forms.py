@@ -105,6 +105,8 @@ class _ChekboksMixin:
             self.fields['fayl'].required = False
 
         for name, field in self.fields.items():
+            if isinstance(field, forms.FileField):
+                field.max_length = None
             if name in self.CHEKBOKS:
                 field.widget.attrs.update({
                     'class': 'form-check-input',
@@ -232,6 +234,8 @@ class VideoForm(forms.ModelForm):
         if 'video_link' in self.fields:
             self.fields['video_link'].required = False
         for name, field in self.fields.items():
+            if isinstance(field, forms.FileField):
+                field.max_length = None
             if name == 'foreveryone':
                 field.widget.attrs.update({
                     'class': 'form-check-input',

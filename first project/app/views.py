@@ -107,23 +107,46 @@ def _normalize_title(title):
     return re.sub(r'\s+', ' ', cleaned).strip()
 
 
+_KIRILL_LOTIN_JADVAL = {
+    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo',
+    'ж': 'j', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm',
+    'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u',
+    'ф': 'f', 'х': 'x', 'ц': 's', 'ч': 'ch', 'ш': 'sh', 'щ': 'sh', 'ъ': '',
+    'ы': 'i', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya',
+    'ғ': "g'", 'қ': 'q', 'ў': "o'", 'ҳ': 'x',
+}
+
+
+def _lotin_norm(matn):
+    if not matn:
+        return ''
+    s = str(matn).lower()
+    for ch in ('\u2018', '\u2019', '`', '\u02bc', '\u02bb'):
+        s = s.replace(ch, "'")
+    s = ''.join(_KIRILL_LOTIN_JADVAL.get(c, c) for c in s)
+    s = re.sub(r'(?<![cs])h', 'x', s)
+    return s
+
+
 def _matches_author_name(user_fam, user_ism, author_str):
     if not author_str or not user_fam:
         return False
-    a = str(author_str).lower()
-    fam = str(user_fam).strip().lower()
-    ism = str(user_ism).strip().lower() if user_ism else ''
-    
-    # Word boundary check for surname
+    a = _lotin_norm(author_str)
+    fam = _lotin_norm(user_fam).strip()
+    ism = _lotin_norm(user_ism).strip() if user_ism else ''
+    if not fam:
+        return False
+
+    # Familiya bo'yicha so'z chegarasi tekshiruvi
     if not re.search(r'\b' + re.escape(fam) + r'\b', a):
         return False
-    
-    # If surname matched, check first name/initial if present in author_str
+
+    # Agar muallif satrida bir nechta so'z bo'lsa, ism yoki bosh harfini ham tekshiramiz
     if ism:
         first_initial = ism[0]
-        has_initial = bool(re.search(r'\b' + re.escape(first_initial) + r'[\.\s]', a))
+        has_initial = bool(re.search(r'\b' + re.escape(first_initial) + r'(?:\.|\s|$)', a))
         has_full_ism = bool(re.search(r'\b' + re.escape(ism) + r'\b', a))
-        words = re.findall(r'[a-zA-Z\u0400-\u04FF]+', a)
+        words = re.findall(r'[a-z]+', a)
         if len(words) > 1:
             return has_initial or has_full_ism
     return True
@@ -146,10 +169,14 @@ def _deduplicate_works(works, current_user_id=None):
             key = (turi_norm, nomi_norm)
         
         if key not in seen:
+            item._muallif_ids = {getattr(item, 'muallif_id', None)} - {None}
             seen[key] = item
             result.append(item)
         else:
             existing = seen[key]
+            existing._muallif_ids = (
+                getattr(existing, '_muallif_ids', set()) | {getattr(item, 'muallif_id', None)}
+            ) - {None}
             
             # 1. Hammualliflarni to'liq birlashtirish
             ex_authors = [m.strip() for m in re.split(r'[,;]+', getattr(existing, 'ish_mualliflari', '') or '') if m.strip()]
@@ -183,6 +210,7 @@ def _deduplicate_works(works, current_user_id=None):
             # Agar joriy foydalanuvchi yangi nusxaning haqiqiy egasi bo'lsa, tahrirlash huquqi uchun o'sha ob'ektni afzal ko'rish
             if current_user_id and getattr(item, 'muallif_id', None) == current_user_id and getattr(existing, 'muallif_id', None) != current_user_id:
                 idx = result.index(existing)
+                item._muallif_ids = existing._muallif_ids
                 item.ish_mualliflari = existing.ish_mualliflari
                 if not getattr(item, 'maqola_link', None) and getattr(existing, 'maqola_link', None):
                     item.maqola_link = existing.maqola_link
@@ -206,7 +234,7 @@ def _get_user_publications(user, model_class):
         return []
     
     qs = model_class.objects.filter(
-        Q(muallif_id=user.id) | Q(ish_mualliflari__icontains=user.familiya)
+        Q(muallif_id=user.id) | (~Q(ish_mualliflari='') & Q(ish_mualliflari__isnull=False))
     ).order_by('-sana', '-id')
     
     user_works = []
@@ -221,6 +249,37 @@ def _get_user_publications(user, model_class):
     return _deduplicate_works(user_works, current_user_id=user.id)
 
 
+def _faol_mualliflar_hisobla(works, count_attr, limit=5):
+    """Berilgan (dublikatsiz) ishlar bo'yicha asosiy muallif va hammualliflarni aniq sanaydi.
+
+    Faqat 1 va undan ko'p ishi bor mualliflar qaytariladi: (top_list, jami_faol_soni).
+    """
+    foydalanuvchilar = list(Foydalanuvchilar.objects.select_related('kafedra').all())
+    sanoq = {u.id: 0 for u in foydalanuvchilar}
+
+    for work in works:
+        raw_authors = getattr(work, 'ish_mualliflari', '') or ''
+        tokens = [m.strip() for m in re.split(r'[,;]+', str(raw_authors)) if m.strip()]
+        muallif_ids = getattr(work, '_muallif_ids', None)
+        if not muallif_ids:
+            mid = getattr(work, 'muallif_id', None)
+            muallif_ids = {mid} if mid is not None else set()
+
+        for u in foydalanuvchilar:
+            if u.id in muallif_ids or any(_matches_author_name(u.familiya, u.ism, tok) for tok in tokens):
+                sanoq[u.id] += 1
+
+    faol = []
+    for u in foydalanuvchilar:
+        soni = sanoq[u.id]
+        if soni > 0:
+            setattr(u, count_attr, soni)
+            faol.append(u)
+
+    faol.sort(key=lambda u: (-getattr(u, count_attr), (u.familiya or '').lower(), (u.ism or '').lower()))
+    return faol[:limit], len(faol)
+
+
 def login_view(request):
     if request.method == 'POST':
         login = request.POST.get('login_f')
@@ -229,6 +288,7 @@ def login_view(request):
         # 1. Check Django Superuser / Staff User (Admin Panel login)
         django_user = authenticate(request, username=login, password=password)
         if django_user is not None and (django_user.is_staff or django_user.is_superuser):
+            request.session.pop('user_id', None)
             auth_login(request, django_user)
             request.session['username'] = django_user.username
             request.session['last_activity'] = time.time()
@@ -258,6 +318,8 @@ def login_view(request):
             messages.error(request, 'Login yoki parol xato!')
 
         elif user.accepted == True:
+            if hasattr(request, 'user') and request.user.is_authenticated:
+                auth_logout(request)
             request.session['user_id'] = user.id
             request.session['username'] = user.login_f
             request.session['last_activity'] = time.time()
@@ -2304,6 +2366,8 @@ def profil_tahrir(request, user_id):
     fakultetlar=Dekanatlar.objects.all()
     kafedralar=Kafedralar.objects.all()
     ROLES=Foydalanuvchilar.ROLES
+    ILMIY_DARAJALAR = Foydalanuvchilar.ILMIY_DARAJALAR
+    ilmiy_daraja_mavjud = foydalanuvchi.ilmiy_daraja in [k for k, _ in ILMIY_DARAJALAR]
     return render(
         request,
         'app/profil_tahrirlash.html',
@@ -2312,6 +2376,8 @@ def profil_tahrir(request, user_id):
             'fakultetlar': fakultetlar,
             'Kafedralar': kafedralar,
             'ROLES': ROLES,
+            'ILMIY_DARAJALAR': ILMIY_DARAJALAR,
+            'ilmiy_daraja_mavjud': ilmiy_daraja_mavjud,
             'title':'About',
             'message':'Your application description page.',
             'year':datetime.now().year,
@@ -2322,19 +2388,15 @@ def index(request):
     oqituvchilar_soni = Foydalanuvchilar.objects.filter(foydalanuvchi_rol='oqituvchi').count()
     video_darslar_soni = videolar.objects.filter(foreveryone=True).count()
     
-    all_ilmiy = _deduplicate_works(ilmiy.objects.filter(foreveryone=True).select_related('muallif').order_by('-sana', '-id'))
-    all_oquv = _deduplicate_works(oquvIshlari.objects.filter(foreveryone=True).select_related('muallif').order_by('-sana', '-id'))
+    all_ilmiy = _deduplicate_works(ilmiy.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id'))
+    all_oquv = _deduplicate_works(oquvIshlari.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id'))
     maqolalar_soni = len(all_ilmiy)
     kitoblar_soni = len(all_oquv)
 
     # Bosh sahifadagi "so'nggi qo'shilganlar" bo'limlari (dublikatsiz)
     songgi_kitoblar = all_oquv[:4]
-    songgi_videolar = videolar.objects.filter(foreveryone=True).select_related('muallif').order_by('-sana')[:3]
-    faol_oqituvchilar = Foydalanuvchilar.objects.filter(
-        foydalanuvchi_rol='oqituvchi'
-    ).annotate(
-        ishlar_soni=Count('ilmiy_ishlari', filter=Q(ilmiy_ishlari__foreveryone=True), distinct=True)
-    ).order_by('-ishlar_soni')[:4]
+    songgi_videolar = videolar.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana')[:3]
+    faol_oqituvchilar, _ = _faol_mualliflar_hisobla(all_ilmiy, 'ishlar_soni', limit=4)
 
     return render(
         request,
@@ -2356,26 +2418,50 @@ def index(request):
 def teachers(request):
     assert isinstance(request, HttpRequest)
     foydalanuvchi = get_current_user(request)
-    all_ilmiy = _deduplicate_works(ilmiy.objects.filter(foreveryone=True).order_by('-sana', '-id'))
-    all_oquv = _deduplicate_works(oquvIshlari.objects.filter(foreveryone=True).order_by('-sana', '-id'))
+    all_ilmiy = _deduplicate_works(
+        ilmiy.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id')
+    )
+    all_oquv = _deduplicate_works(
+        oquvIshlari.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id')
+    )
     total_maqolalar = len(all_ilmiy)
     total_kitoblar = len(all_oquv)
     total_videolar = videolar.objects.filter(foreveryone=True).count()
-    kafedralar = Kafedralar.objects.all().values_list('nomi', flat=True).distinct()
-    teachers = Foydalanuvchilar.objects.annotate(
-        videolar_soni=Count('video_darslar', filter=Q(video_darslar__foreveryone=True), distinct=True),
-        maqolalar_soni=Count('ilmiy_ishlari', filter=Q(ilmiy_ishlari__foreveryone=True), distinct=True),
-        kitoblar_soni=Count('oquvishlari', filter=Q(oquvishlari__foreveryone=True), distinct=True),
+    kafedralar = list(Kafedralar.objects.all().values_list('nomi', flat=True).distinct())
+    teachers_list = list(
+        Foydalanuvchilar.objects.select_related('kafedra', 'fakulteti').annotate(
+            videolar_soni=Count('video_darslar', filter=Q(video_darslar__foreveryone=True), distinct=True),
+        )
     )
-    for t in teachers:
-        t.maqolalar_soni = len([m for m in _get_user_publications(t, ilmiy) if getattr(m, 'foreveryone', False)])
-        t.kitoblar_soni = len([k for k in _get_user_publications(t, oquvIshlari) if getattr(k, 'foreveryone', False)])
+
+    ilmiy_sanoq = {t.id: 0 for t in teachers_list}
+    oquv_sanoq = {t.id: 0 for t in teachers_list}
+
+    for work in all_ilmiy:
+        raw_authors = getattr(work, 'ish_mualliflari', '') or ''
+        tokens = [m.strip() for m in re.split(r'[,;]+', str(raw_authors)) if m.strip()]
+        muallif_ids = getattr(work, '_muallif_ids', None) or ({work.muallif_id} if work.muallif_id is not None else set())
+        for t in teachers_list:
+            if t.id in muallif_ids or any(_matches_author_name(t.familiya, t.ism, tok) for tok in tokens):
+                ilmiy_sanoq[t.id] += 1
+
+    for work in all_oquv:
+        raw_authors = getattr(work, 'ish_mualliflari', '') or ''
+        tokens = [m.strip() for m in re.split(r'[,;]+', str(raw_authors)) if m.strip()]
+        muallif_ids = getattr(work, '_muallif_ids', None) or ({work.muallif_id} if work.muallif_id is not None else set())
+        for t in teachers_list:
+            if t.id in muallif_ids or any(_matches_author_name(t.familiya, t.ism, tok) for tok in tokens):
+                oquv_sanoq[t.id] += 1
+
+    for t in teachers_list:
+        t.maqolalar_soni = ilmiy_sanoq[t.id]
+        t.kitoblar_soni = oquv_sanoq[t.id]
 
     return render(
         request,
         'app/teachers.html',
         {
-            'teachers': teachers,
+            'teachers': teachers_list,
             'kafedralar': kafedralar,
             'total_kitoblar': total_kitoblar,
             'total_maqolalar': total_maqolalar,
@@ -2583,6 +2669,7 @@ def registratsiya_konteksti(request, qiymatlar=None, **qoshimcha):
     kontekst = {
         'fakultetlar': Dekanatlar.objects.all(),
         'foydalanuvchi_rollari': Foydalanuvchilar.ROLES,
+        'ilmiy_darajalar': Foydalanuvchilar.ILMIY_DARAJALAR,
         'google': google,
         'qiymatlar': boshlangich,
     }
@@ -2640,7 +2727,7 @@ def registratsiya(request):
             familiya=familiya or '',
             sharifi=otasining_ismi or '',
             tugulgan_sana=_parse_filter_date(tugulgan_sana) or '2000-01-01',
-            ilmiy_daraja=ilmiy_daraja or 'Bakalavr',
+            ilmiy_daraja=ilmiy_daraja or "Stajyor o'qituvchi",
             foydalanuvchi_rol=foydalanuvchi_rol or 'oqituvchi',
             kafedra_id=kafedra_id_val,
             fakulteti_id=fakulteti_id_val,
@@ -2678,19 +2765,13 @@ def registratsiya(request):
 
 def article(request):
     foydalanuvchi = get_current_user(request)
-    raw_maqolalar = ilmiy.objects.filter(foreveryone=True).select_related('muallif').order_by('-sana', '-id')
+    raw_maqolalar = ilmiy.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id')
     maqolalar = _deduplicate_works(raw_maqolalar)
-    top_mualliflar = Foydalanuvchilar.objects.annotate(
-        maqola_soni=Count(
-            'ilmiy_ishlari',
-            filter=Q(
-                ilmiy_ishlari__foreveryone=True
-            )
-        )
-    ).order_by('-maqola_soni')[:5]
+    top_mualliflar, faol_mualliflar_soni = _faol_mualliflar_hisobla(maqolalar, 'maqola_soni', limit=5)
     return render(request, 'app/article.html', {
         'maqolalar': maqolalar,
         'top_mualliflar': top_mualliflar,
+        'faol_mualliflar_soni': faol_mualliflar_soni,
         'foydalanuvchi': foydalanuvchi,
         'title':'Maqolalar',
         'message':'Your article page.',
@@ -2703,32 +2784,29 @@ def search_article(request):
     raw_maqolalar = ilmiy.objects.filter(
         Q(foreveryone=True),
         Q(nomi__icontains=query) | Q(muallif__ism__icontains=query) | Q(muallif__familiya__icontains=query) | Q(muallif__sharifi__icontains=query) | Q(ish_mualliflari__icontains=query) | Q(haqida__icontains=query) | Q(muallif__kafedra__nomi__icontains=query)
-    ).distinct().select_related('muallif').order_by('-sana', '-id')
+    ).distinct().select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id')
     maqolalar = _deduplicate_works(raw_maqolalar)
-    top_mualliflar = Foydalanuvchilar.objects.annotate(
-        maqola_soni=Count(
-            'ilmiy_ishlari',
-            filter=Q(
-                ilmiy_ishlari__foreveryone=True
-            )
-        )
-    ).order_by('-maqola_soni')[:5]
-    return render(request, 'app/article.html', {'maqolalar': maqolalar, 'top_mualliflar':top_mualliflar, 'foydalanuvchi': foydalanuvchi, 'query': query})
+    barcha_maqolalar = _deduplicate_works(
+        ilmiy.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id')
+    )
+    top_mualliflar, faol_mualliflar_soni = _faol_mualliflar_hisobla(barcha_maqolalar, 'maqola_soni', limit=5)
+    return render(request, 'app/article.html', {
+        'maqolalar': maqolalar,
+        'top_mualliflar': top_mualliflar,
+        'faol_mualliflar_soni': faol_mualliflar_soni,
+        'foydalanuvchi': foydalanuvchi,
+        'query': query,
+    })
 
 def book(request):
     foydalanuvchi = get_current_user(request)
-    raw_kitoblar = oquvIshlari.objects.filter(foreveryone=True).select_related('muallif').order_by('-sana', '-id')
+    raw_kitoblar = oquvIshlari.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id')
     kitoblar = _deduplicate_works(raw_kitoblar)
-    top_mualliflar = Foydalanuvchilar.objects.annotate(
-        kitob_soni=Count(
-            'oquvishlari',
-            filter=Q(
-                oquvishlari__foreveryone=True
-            ))
-    ).order_by('-kitob_soni')[:5]
+    top_mualliflar, faol_mualliflar_soni = _faol_mualliflar_hisobla(kitoblar, 'kitob_soni', limit=5)
     return render(request, 'app/book.html', {
         'kitoblar': kitoblar,
         'top_mualliflar': top_mualliflar,
+        'faol_mualliflar_soni': faol_mualliflar_soni,
         'foydalanuvchi': foydalanuvchi,
         'title':'Kitoblar',
         'message':'Your book page.',
@@ -2741,29 +2819,31 @@ def search_book(request):
     raw_kitoblar = oquvIshlari.objects.filter(
         Q(foreveryone=True),
         Q(nomi__icontains=query) | Q(muallif__ism__icontains=query) | Q(muallif__familiya__icontains=query) | Q(muallif__sharifi__icontains=query) | Q(ish_mualliflari__icontains=query) | Q(haqida__icontains=query) | Q(muallif__kafedra__nomi__icontains=query)
-    ).distinct().select_related('muallif').order_by('-sana', '-id')
+    ).distinct().select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id')
     kitoblar = _deduplicate_works(raw_kitoblar)
-    top_mualliflar = Foydalanuvchilar.objects.annotate(
-        kitob_soni=Count(
-            'oquvishlari',
-            filter=Q(
-                oquvishlari__foreveryone=True
-            )
-        )
-    ).order_by('-kitob_soni')[:5]
-    return render(request, 'app/book.html', {'kitoblar':kitoblar, 'top_mualliflar':top_mualliflar, 'foydalanuvchi': foydalanuvchi, 'query': query})
+    barcha_kitoblar = _deduplicate_works(
+        oquvIshlari.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id')
+    )
+    top_mualliflar, faol_mualliflar_soni = _faol_mualliflar_hisobla(barcha_kitoblar, 'kitob_soni', limit=5)
+    return render(request, 'app/book.html', {
+        'kitoblar': kitoblar,
+        'top_mualliflar': top_mualliflar,
+        'faol_mualliflar_soni': faol_mualliflar_soni,
+        'foydalanuvchi': foydalanuvchi,
+        'query': query,
+    })
 
 def video(request):
     foydalanuvchi = get_current_user(request)
-    video=videolar.objects.filter(foreveryone=True).order_by('-sana')
-    top_mualliflar = Foydalanuvchilar.objects.annotate(
+    video=videolar.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana')
+    top_mualliflar = Foydalanuvchilar.objects.select_related('kafedra').annotate(
         video_soni=Count(
             'video_darslar',
             filter=Q(
                 video_darslar__foreveryone=True
             )
         )
-    ).order_by('-video_soni')[:5]
+    ).filter(video_soni__gt=0).order_by('-video_soni', 'familiya', 'ism')[:5]
     teachers = Foydalanuvchilar.objects.filter(video_darslar__foreveryone=True).distinct()
     return render(request, 'app/video.html', {
         'videolar': video,
@@ -2781,15 +2861,15 @@ def search_video(request):
     video = videolar.objects.filter(
         Q(foreveryone=True),
         Q(nomi__icontains=query) | Q(muallif__ism__icontains=query) | Q(muallif__familiya__icontains=query) | Q(muallif__sharifi__icontains=query) | Q(haqida__icontains=query) | Q(muallif__kafedra__nomi__icontains=query)
-    ).distinct().order_by('-sana')
-    top_mualliflar = Foydalanuvchilar.objects.annotate(
+    ).distinct().select_related('muallif', 'muallif__kafedra').order_by('-sana')
+    top_mualliflar = Foydalanuvchilar.objects.select_related('kafedra').annotate(
         video_soni=Count(
             'video_darslar',
             filter=Q(
                 video_darslar__foreveryone=True
             )
         )
-    ).order_by('-video_soni')[:5]
+    ).filter(video_soni__gt=0).order_by('-video_soni', 'familiya', 'ism')[:5]
     teachers = Foydalanuvchilar.objects.filter(video_darslar__foreveryone=True).distinct()
     return render(request, 'app/video.html', {'videolar': video, 'top_mualliflar':top_mualliflar, 'teachers': teachers, 'foydalanuvchi': foydalanuvchi, 'query': query})
 def serve_video(request, video_id):
@@ -2833,12 +2913,8 @@ def _admin_mi(request):
 
 
 def fayl_yuklab_olish_mumkin(request, user, obj):
-    """Faylni yuklab olish: faqat muallif ruxsat bergan bo'lsa (muallif/hammualliflar va admin doim)."""
-    if _admin_mi(request):
-        return True
-    if getattr(obj, 'yuklab_olish', False):
-        return True
-    return ish_hammuallifimi(user, obj)
+    """Faylni yuklab olish: faqat "Yuklab olishga ruxsat" checkbox belgilangan bo'lsa."""
+    return bool(getattr(obj, 'yuklab_olish', False))
 
 
 def fayl_korish_mumkin(request, user, obj):

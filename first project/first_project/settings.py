@@ -93,6 +93,7 @@ if importlib.util.find_spec('django_extensions') is not None:
 # https://docs.djangoproject.com/en/2.1/topics/http/middleware/
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'django.middleware.gzip.GZipMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -100,6 +101,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'app.middleware.AutoLogoutIdleMiddleware',
+    'app.middleware.SecurityHeadersMiddleware',
 ]
 
 ROOT_URLCONF = 'first_project.urls'
@@ -146,6 +148,7 @@ if _db_engine == 'django.db.backends.mysql':
             'PASSWORD': os.getenv('DB_PASSWORD', ''),
             'HOST': os.getenv('DB_HOST', 'localhost'),
             'PORT': os.getenv('DB_PORT', '3306'),
+            'CONN_MAX_AGE': 60,
             'OPTIONS': {'charset': 'utf8mb4'},
         }
     }
@@ -230,9 +233,23 @@ CSRF_TRUSTED_ORIGINS = [
     'http://127.0.0.1:8001',
 ] + env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
 
+# --- Xavfsizlik sarlavhalari (MDN HTTP Observatory A+) ---
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'SAMEORIGIN'
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+
 # Serverda SSL (https) o'rnatilgandan keyin .env da DJANGO_HTTPS=True qiling
-if os.getenv('DJANGO_HTTPS', 'False') == 'True':
+if not DEBUG or os.getenv('DJANGO_HTTPS', 'False') == 'True':
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+
+if os.getenv('DJANGO_HTTPS', 'False') == 'True':
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 

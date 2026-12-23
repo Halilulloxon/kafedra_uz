@@ -87,7 +87,7 @@
                         </p>
                     </div>
                     <div class="mt-2 mt-md-0 d-flex flex-wrap" style="gap:8px;">
-                        <button class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-sm font-weight-bold" onclick="exportFacultyExcel()">
+                        <button type="button" id="exportFacultyExcelBtn" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-sm font-weight-bold">
                             <i class="fas fa-file-excel mr-1"></i> Excel yuklab olish
                         </button>
                         <a href="{% url 'ilmiy_ishlari4' user_id=foydalanuvchi.id %}?fakultet={{ fakultet.id }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm font-weight-bold">
@@ -324,7 +324,7 @@
                                 </div>
                             </div>
                             <div class="col-md-4 col-sm-6 col-12 mb-2 mb-md-0">
-                                <select name="daraja" class="form-control custom-select" onchange="this.form.submit()">
+                                <select name="daraja" class="form-control custom-select" data-auto-submit="1">
                                     <option value="">Barcha ilmiy darajalar</option>
                                     {% for d in darajalar %}
                                     <option value="{{ d }}" {% if selected_daraja == d %}selected{% endif %}>{{ d }}</option>
@@ -397,8 +397,8 @@
                                     <span class="badge badge-pill badge-danger font-medium-1 font-weight-bold">{{ t.jami_count }}</span>
                                 </td>
                                 <td class="text-center">
-                                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm font-small-2" 
-                                            onclick='openTeacherModal({{ forloop.counter0 }})'>
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm font-small-2"
+                                            data-teacher-idx="{{ forloop.counter0 }}">
                                         <i class="fas fa-eye mr-1"></i> Ko'rish
                                     </button>
                                 </td>
@@ -583,5 +583,13 @@
         var fileName = "{{ fakultet.nomi|slugify }}_Hisoboti_" + new Date().toISOString().slice(0,10) + ".xlsx";
         XLSX.writeFile(wb, fileName);
     }
+
+    var exportFacBtn = document.getElementById('exportFacultyExcelBtn');
+    if (exportFacBtn) exportFacBtn.addEventListener('click', exportFacultyExcel);
+    document.querySelectorAll('[data-teacher-idx]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            openTeacherModal(parseInt(btn.getAttribute('data-teacher-idx'), 10));
+        });
+    });
 </script>
 {% endblock %}

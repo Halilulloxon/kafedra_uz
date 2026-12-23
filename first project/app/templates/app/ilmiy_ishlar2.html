@@ -173,8 +173,8 @@
                                     </td>
                                     <td style="text-align:center; white-space:nowrap;">
                                         {% if item.get_fayl_url %}
-                                        <a href="{{ item.get_fayl_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm font-small-2" style="font-weight:600;">
-                                            <i class="fas fa-file-download mr-1"></i> Fayl
+                                        <a href="{{ item.get_fayl_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm font-small-2" style="font-weight:600;" data-yuklab="{% if item.yuklab_olish %}1{% else %}0{% endif %}">
+                                            <i class="fas {% if item.yuklab_olish %}fa-file-download{% else %}fa-eye{% endif %} mr-1"></i> {% if item.yuklab_olish %}Yuklab olish{% else %}Ko'rish{% endif %}
                                         </a>
                                         {% endif %}
                                         {% if item.maqola_link %}
