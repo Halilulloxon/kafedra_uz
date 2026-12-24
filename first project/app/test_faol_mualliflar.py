@@ -149,3 +149,48 @@ class FaolMualliflarTests(TestCase):
         idx_resp = self.client.get(reverse("index"))
         idx_ids = [u.id for u in idx_resp.context["faol_oqituvchilar"]]
         self.assertEqual(idx_ids, [self.samandar.id])
+
+    def test_03_dashboardlarda_faol_mualliflar_korsatiladi(self):
+        import re
+        import time
+
+        ilmiy_ishlari.objects.create(
+            turi="Maqola",
+            nomi="Dashboard faol mualliflar maqolasi",
+            muallif=self.akmal,
+            ish_mualliflari="A. Aliqulov, С.М.Саидов, Z.A. Rahmatova",
+            sana=date(2026, 2, 1),
+            kategoriya="Respublika",
+            foreveryone=True,
+        )
+        mudir = self._user("Odil", "Karimov", "mudir_faol", rol="kafedra mudiri")
+        dekan = self._user("Salim", "Tursunov", "dekan_faol", rol="dekan")
+        prorektor = self._user("Anvar", "Normatov", "prorektor_faol", rol="prorektor")
+
+        inline_re = re.compile(r'\bon(?:click|change|submit|keyup|keydown|input|load|error)\s*=', re.IGNORECASE)
+        for user, url_name in (
+            (self.akmal, "home1"),
+            (mudir, "home2"),
+            (dekan, "home3"),
+            (prorektor, "home4"),
+        ):
+            s = self.client.session
+            s["user_id"] = user.id
+            s["username"] = user.login_f
+            s["last_activity"] = time.time()
+            s.save()
+
+            resp = self.client.get(reverse(url_name))
+            self.assertEqual(resp.status_code, 200, url_name)
+            html = resp.content.decode("utf-8")
+            self.assertIn("Faol mualliflar", html, url_name)
+            sanoq = {u.id: u.maqola_soni for u in resp.context["faol_mualliflar"]}
+            self.assertEqual(sanoq, {self.akmal.id: 1, self.samandar.id: 1, self.zarnigor.id: 1}, url_name)
+            self.assertEqual(resp.context["faol_mualliflar_soni"], 3, url_name)
+            self.assertNotIn(self.ishsiz.id, sanoq, url_name)
+            self.assertNotIn("Bekzod Xasanov", html, url_name)
+
+            # A+ CSP tekshiruvi: nonce bor, inline handler yo'q
+            csp = resp.headers.get("Content-Security-Policy", "")
+            self.assertIn("'nonce-", csp, url_name)
+            self.assertIsNone(inline_re.search(html), f"Inline handler qolgan: {url_name}")

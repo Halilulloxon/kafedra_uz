@@ -249,12 +249,15 @@ def _get_user_publications(user, model_class):
     return _deduplicate_works(user_works, current_user_id=user.id)
 
 
-def _faol_mualliflar_hisobla(works, count_attr, limit=5):
+def _faol_mualliflar_hisobla(works, count_attr, limit=5, foydalanuvchilar_qs=None):
     """Berilgan (dublikatsiz) ishlar bo'yicha asosiy muallif va hammualliflarni aniq sanaydi.
 
     Faqat 1 va undan ko'p ishi bor mualliflar qaytariladi: (top_list, jami_faol_soni).
     """
-    foydalanuvchilar = list(Foydalanuvchilar.objects.select_related('kafedra').all())
+    if foydalanuvchilar_qs is None:
+        foydalanuvchilar = list(Foydalanuvchilar.objects.select_related('kafedra').all())
+    else:
+        foydalanuvchilar = list(foydalanuvchilar_qs.select_related('kafedra'))
     sanoq = {u.id: 0 for u in foydalanuvchilar}
 
     for work in works:
@@ -472,6 +475,11 @@ def home1(request):
                 'holat': 'Bajarildi' if foiz >= 100 else 'Jarayonda'
             })
 
+    ommaviy_ilmiy = _deduplicate_works(
+        ilmiy.objects.filter(foreveryone=True).select_related('muallif', 'muallif__kafedra').order_by('-sana', '-id')
+    )
+    faol_mualliflar, faol_mualliflar_soni = _faol_mualliflar_hisobla(ommaviy_ilmiy, 'maqola_soni', limit=5)
+
     """Renders the home page."""
     assert isinstance(request, HttpRequest)
     return render(
@@ -488,6 +496,9 @@ def home1(request):
             'oy_o': oy_o,
             'oy_i': oy_i,
             'talablar': talablar,
+            'faol_mualliflar': faol_mualliflar,
+            'faol_mualliflar_soni': faol_mualliflar_soni,
+            'faol_mualliflar_izoh': "Ommaviy ilmiy maqolalar bo'yicha eng faol mualliflar",
         }
     )
 @kabinet('kafedra mudiri')
@@ -513,9 +524,16 @@ def home2(request):
                 accepted=False,
             ).order_by('-id')
         )
+        faol_mualliflar, faol_mualliflar_soni = _faol_mualliflar_hisobla(
+            kafedra_ilmiy,
+            'maqola_soni',
+            limit=5,
+            foydalanuvchilar_qs=Foydalanuvchilar.objects.filter(kafedra=kafedra),
+        )
     else:
         maqolalar_soni = scopuslar_soni = oquv_soni = ilmiy_soni = talablar_soni = oqituvchilar_soni = 0
         kutilayotgan_oqituvchilar = []
+        faol_mualliflar, faol_mualliflar_soni = [], 0
 
     jami = oquv_soni + ilmiy_soni
 
@@ -538,6 +556,9 @@ def home2(request):
             'kutilayotgan_oqituvchilar': kutilayotgan_oqituvchilar,
             'kutilayotgan_soni': len(kutilayotgan_oqituvchilar),
             'is_kafedra_mudiri': foydalanuvchi.foydalanuvchi_rol == 'kafedra mudiri',
+            'faol_mualliflar': faol_mualliflar,
+            'faol_mualliflar_soni': faol_mualliflar_soni,
+            'faol_mualliflar_izoh': "Kafedra bo'yicha eng faol ilmiy maqola mualliflari",
         }
     )
 @kabinet('dekan')
@@ -563,9 +584,16 @@ def home3(request):
                 'kafedra': k,
                 'teachers_count': k_teachers,
             })
+        faol_mualliflar, faol_mualliflar_soni = _faol_mualliflar_hisobla(
+            fak_ilmiy,
+            'maqola_soni',
+            limit=5,
+            foydalanuvchilar_qs=Foydalanuvchilar.objects.filter(fakulteti=foydalanuvchi.fakulteti),
+        )
     else:
         maqolalar_soni = scopuslar_soni = oquv_soni = ilmiy_soni = kafedralar_soni = oqituvchilar_soni = 0
         kafedra_stats = []
+        faol_mualliflar, faol_mualliflar_soni = [], 0
     
     jami = oquv_soni + ilmiy_soni
     """Renders the home page."""
@@ -584,6 +612,9 @@ def home3(request):
             'kafedralar_soni': kafedralar_soni,
             'oqituvchilar_soni': oqituvchilar_soni,
             'kafedra_stats': kafedra_stats,
+            'faol_mualliflar': faol_mualliflar,
+            'faol_mualliflar_soni': faol_mualliflar_soni,
+            'faol_mualliflar_izoh': "Fakultet bo'yicha eng faol ilmiy maqola mualliflari",
         }
     )
 
@@ -667,6 +698,7 @@ def home4(request):
     teachers_qs = Foydalanuvchilar.objects.select_related('kafedra', 'fakulteti').all()
     teachers_data = _build_teachers_profile_list(teachers_qs)
     teachers_data.sort(key=lambda t: t['jami_count'], reverse=True)
+    faol_mualliflar, faol_mualliflar_soni = _faol_mualliflar_hisobla(all_ilmiy, 'maqola_soni', limit=5)
 
     return render(
         request,
@@ -693,6 +725,9 @@ def home4(request):
             'fakultet_labels': fakultet_labels,
             'fakultet_maqolalar': fakultet_maqolalar,
             'fakultet_kitoblar': fakultet_kitoblar,
+            'faol_mualliflar': faol_mualliflar,
+            'faol_mualliflar_soni': faol_mualliflar_soni,
+            'faol_mualliflar_izoh': "Universitet bo'yicha eng faol ilmiy maqola mualliflari",
         }
     )
 
