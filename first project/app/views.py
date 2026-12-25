@@ -11,7 +11,7 @@ from django.http import Http404
 from django.shortcuts import render, get_object_or_404,redirect
 from django.http import HttpRequest
 from .forms import IlmiyForm, Oquv, OquvForm , VideoForm, KafedraTalablariForm
-from .models import Foydalanuvchilar, oquvIshlari, ilmiy_ishlari as ilmiy , ilmiy_ishlari as ilmiy_a, Kafedralar, video_darslar as videolar, Dekanatlar, KafedraTalablari
+from .models import Foydalanuvchilar, oquvIshlari, ilmiy_ishlari as ilmiy , ilmiy_ishlari as ilmiy_a, Kafedralar, video_darslar as videolar, Dekanatlar, KafedraTalablari, shifrla_parol
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib import messages
@@ -308,14 +308,20 @@ def login_view(request):
         if user is not None and password:
             if user.parol == password:
                 is_password_valid = True
-                # Parolni avtomatik xavfsiz xeshga o'tkazish (bazani buzmasdan)
+                # Parolni avtomatik xavfsiz xeshga o'tkazish + admin ko'rishi uchun shifrlangan nusxa
                 try:
-                    user.parol = make_password(password)
-                    user.save(update_fields=['parol'])
+                    user.parol_ornat(password)
+                    user.save(update_fields=['parol', 'parol_shifrlangan'])
                 except Exception:
                     pass
             elif check_password(password, user.parol):
                 is_password_valid = True
+                try:
+                    if user.admin_parol_ol() != password:
+                        user.parol_shifrlangan = shifrla_parol(password)
+                        user.save(update_fields=['parol_shifrlangan'])
+                except Exception:
+                    pass
 
         if user is None or not is_password_valid:
             messages.error(request, 'Login yoki parol xato!')
@@ -2376,7 +2382,7 @@ def profillarni_tahrirlash(request, user_id):
             if login_f:
                 foydalanuvchi.login_f = login_f
             if parol:
-                foydalanuvchi.parol = make_password(parol)
+                foydalanuvchi.parol_ornat(parol)
 
             # Bo'sh tanlov yuborilsa, bog'lanish olib tashlanadi
             foydalanuvchi.fakulteti = Dekanatlar.objects.filter(id=fakulteti_id).first() if fakulteti_id else None
@@ -2770,7 +2776,8 @@ def registratsiya(request):
             haqida=haqida or '',
             image=image if image else None,
             login_f=login_f,
-            parol=xesh
+            parol=xesh,
+            parol_shifrlangan=shifrla_parol(parol) if parol else '',
         )
         foydalanuvchi.save()
 
@@ -3114,8 +3121,8 @@ def parol_tiklash_tasdiq(request, token):
         elif parol != parol_tasdiq:
             kontekst['error'] = "Kiritilgan parollar bir-biriga mos kelmadi!"
         else:
-            foydalanuvchi.parol = make_password(parol)
-            foydalanuvchi.save(update_fields=['parol'])
+            foydalanuvchi.parol_ornat(parol)
+            foydalanuvchi.save(update_fields=['parol', 'parol_shifrlangan'])
             messages.success(
                 request,
                 "Parolingiz muvaffaqiyatli yangilandi! Endi yangi parol bilan tizimga kirishingiz mumkin."

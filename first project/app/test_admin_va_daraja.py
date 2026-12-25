@@ -107,20 +107,36 @@ class AdminVaIlmiyDarajaTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.parol, eski_xesh)
 
-        # Admin yangi parol o'rnatsa — u avtomatik xeshlanib saqlanadi
+        # Admin yangi parol o'rnatsa — u avtomatik xeshlanib + shifrlanib saqlanadi
         data["ilmiy_daraja"] = "Dotsent"
-        data["yangi_parol"] = "YangiAdminParol77!"
+        data["yangi_parol"] = "Yangi<Parol>&2026"
         edit_form2 = FoydalanuvchilarAdminForm(data, instance=self.user)
         self.assertTrue(edit_form2.is_valid(), edit_form2.errors)
         obj2 = edit_form2.save(commit=False)
         ma.save_model(None, obj2, edit_form2, change=True)
         self.user.refresh_from_db()
         self.assertEqual(self.user.ilmiy_daraja, "Dotsent")
-        self.assertTrue(check_password("YangiAdminParol77!", self.user.parol))
-        self.assertNotEqual(self.user.parol, "YangiAdminParol77!")
+        self.assertTrue(check_password("Yangi<Parol>&2026", self.user.parol))
+        self.assertNotEqual(self.user.parol, "Yangi<Parol>&2026")
+        self.assertTrue(bool(self.user.parol_shifrlangan))
+        self.assertNotIn("Yangi<Parol>&2026", self.user.parol_shifrlangan)
+        self.assertEqual(self.user.admin_parol_ol(), "Yangi<Parol>&2026")
 
-        # Parol holati xavfsiz xeshlangan deb ko'rsatilishi kerak
+        # Parol holati xavfsiz xeshlangan deb ko'rsatilishi va parol_korinishi escaped ko'rinishi kerak
         self.assertIn("Xavfsiz xeshlangan", str(ma.parol_holati(self.user)))
+        self.assertIn(html.escape("Yangi<Parol>&2026"), str(ma.parol_korinishi(self.user)))
+
+        # Admin ro'yxati va tahrirlash sahifasida ham parol ko'rinadi, pbkdf2_sha256$ chiqmaydi
+        self.client.force_login(self.admin_user)
+        changelist = self.client.get(reverse("admin:app_foydalanuvchilar_changelist"))
+        self.assertEqual(changelist.status_code, 200)
+        self.assertContains(changelist, html.escape("Yangi<Parol>&2026"))
+        self.assertNotContains(changelist, "pbkdf2_sha256$")
+
+        change_page = self.client.get(reverse("admin:app_foydalanuvchilar_change", args=[self.user.id]))
+        self.assertEqual(change_page.status_code, 200)
+        self.assertContains(change_page, html.escape("Yangi<Parol>&2026"))
+        self.assertNotContains(change_page, "pbkdf2_sha256$")
 
     def test_03_admin_logout_va_oddiy_profilga_kirish_muammosiz_ishlaydi(self):
         # 1) /admin/login/ sahifasida oddiy foydalanuvchilar uchun havola bor
@@ -146,3 +162,73 @@ class AdminVaIlmiyDarajaTests(TestCase):
         self.assertRedirects(login_resp, reverse("home1"))
         self.assertEqual(self.client.session.get("user_id"), self.user.id)
         self.assertIsNone(self.client.session.get("_auth_user_id"))
+
+        # 5) Eski faqat xeshlangan foydalanuvchi tizimga kirishi bilanoq admin uchun shifrlangan nusxa saqlanadi
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.admin_parol_ol(), self.eski_parol)
+        self.assertNotEqual(self.user.parol_shifrlangan, self.eski_parol)
+
+    def test_04_royxatdan_otish_tiklash_va_profil_paroli_admin_uchun_saqlanadi(self):
+        from .password_reset import yaratish_tiklash_token
+
+        # 1) Ro'yxatdan o'tish
+        reg_resp = self.client.post(
+            reverse("registratsiya"),
+            {
+                "ism": "Dilshod",
+                "familiya": "Karimov",
+                "otasining_ismi": "Azizovich",
+                "tugulgan_sana": "01/02/1995",
+                "ilmiy_daraja": "Assistent",
+                "foydalanuvchi_rol": "oqituvchi",
+                "fakulteti": str(self.fakultet.id),
+                "kafedra": str(self.kafedra.id),
+                "gmail": "dilshod@univ.edu.uz",
+                "login_f": "dilshod_reg",
+                "parol": "RegParol!2026",
+                "parolni_tasdiqlang": "RegParol!2026",
+            },
+        )
+        self.assertEqual(reg_resp.status_code, 302)
+        dilshod = Foydalanuvchilar.objects.get(login_f="dilshod_reg")
+        self.assertEqual(dilshod.admin_parol_ol(), "RegParol!2026")
+        self.assertNotEqual(dilshod.parol_shifrlangan, "RegParol!2026")
+
+        # 2) Parolni tiklash
+        token = yaratish_tiklash_token(dilshod)
+        reset_resp = self.client.post(
+            reverse("parol_tiklash_tasdiq", kwargs={"token": token}),
+            {"parol": "ResetParol#99", "parolni_tasdiqlang": "ResetParol#99"},
+        )
+        self.assertEqual(reset_resp.status_code, 302)
+        dilshod.refresh_from_db()
+        self.assertEqual(dilshod.admin_parol_ol(), "ResetParol#99")
+
+        # 3) Profil tahrirlash orqali parol almashtirish
+        dilshod.accepted = True
+        dilshod.save(update_fields=["accepted"])
+        s = self.client.session
+        s["user_id"] = dilshod.id
+        s["username"] = dilshod.login_f
+        s["last_activity"] = time.time()
+        s.save()
+        edit_resp = self.client.post(
+            reverse("profillarni_tahrirlash", kwargs={"user_id": dilshod.id}),
+            {
+                "ism": dilshod.ism,
+                "familiya": dilshod.familiya,
+                "otasining_ismi": dilshod.sharifi,
+                "ilmiy_daraja": dilshod.ilmiy_daraja,
+                "gmail": dilshod.gmail,
+                "haqida": "",
+                "tugulgan_sana": "01/02/1995",
+                "fakulteti": str(self.fakultet.id),
+                "kafedra": str(self.kafedra.id),
+                "login_f": dilshod.login_f,
+                "parol": "ProfParol$77",
+                "parolni_tasdiqlang": "ProfParol$77",
+            },
+        )
+        self.assertEqual(edit_resp.status_code, 302)
+        dilshod.refresh_from_db()
+        self.assertEqual(dilshod.admin_parol_ol(), "ProfParol$77")

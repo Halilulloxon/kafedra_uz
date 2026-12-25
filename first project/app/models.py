@@ -1,8 +1,33 @@
+import base64
+import hashlib
+import os
+from cryptography.fernet import Fernet, InvalidToken
+from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils.deconstruct import deconstructible
-import os
+
+
+def _parol_fernet() -> Fernet:
+    key = hashlib.sha256(f"kafedralar-admin-pwd:{settings.SECRET_KEY}".encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(key))
+
+
+def shifrla_parol(ochiq_parol: str) -> str:
+    if not ochiq_parol:
+        return ''
+    return _parol_fernet().encrypt(str(ochiq_parol).encode("utf-8")).decode("utf-8")
+
+
+def och_parol(shifrlangan: str) -> str:
+    if not shifrlangan:
+        return ''
+    try:
+        return _parol_fernet().decrypt(str(shifrlangan).encode("utf-8")).decode("utf-8")
+    except (InvalidToken, Exception):
+        return ''
 
 
 def qisqartir_fayl_nomi(filename: str, max_stem: int = 60) -> str:
@@ -72,6 +97,18 @@ class Foydalanuvchilar(models.Model):
     tugulgan_sana = models.DateField("Tug'ilgan sana")
     login_f=models.CharField("Login", max_length=250)
     parol=models.CharField("Parol (xeshlangan)", max_length=250)
+    parol_shifrlangan=models.TextField("Shifrlangan parol", blank=True, default='', editable=False)
+
+    def parol_ornat(self, yangi_parol: str):
+        self.parol = make_password(yangi_parol)
+        self.parol_shifrlangan = shifrla_parol(yangi_parol)
+
+    def admin_parol_ol(self) -> str:
+        if self.parol_shifrlangan:
+            return och_parol(self.parol_shifrlangan)
+        if self.parol and not self.parol.startswith(('pbkdf2_', 'argon2', 'scrypt', 'bcrypt')):
+            return self.parol
+        return ''
     image=models.ImageField("Profil rasmi", upload_to=QisqaYuklashYoli('foydalanuvchilar'), max_length=255, null=True, blank=True)
     accepted=models.BooleanField("Tasdiqlangan", default=False)
     created=models.BooleanField(default=True,editable=False)

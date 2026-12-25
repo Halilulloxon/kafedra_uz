@@ -35,7 +35,7 @@ class FoydalanuvchilarAdminForm(forms.ModelForm):
 
     class Meta:
         model = Foydalanuvchilar
-        exclude = ('parol',)
+        exclude = ('parol', 'parol_shifrlangan')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -62,15 +62,29 @@ class FoydalanuvchilarAdminForm(forms.ModelForm):
 
 class FoydalanuvchilarAdmin(admin.ModelAdmin):
     form = FoydalanuvchilarAdminForm
-    readonly_fields = ('parol_holati',)
+    readonly_fields = ('parol_korinishi', 'parol_holati',)
     # Ustunlar ro'yxatga sig'ishi uchun email ism ostida, kafedra bilan
     # fakultet esa bitta ustunda ko'rsatiladi.
-    list_display = ('id', 'full_name_display', 'login_f', 'role_badge', 'joylashuv', 'accepted_status', 'tahrirlash_tugmasi')
+    list_display = ('id', 'full_name_display', 'login_f', 'parol_korinishi', 'role_badge', 'joylashuv', 'accepted_status', 'tahrirlash_tugmasi')
     list_display_links = ('id', 'full_name_display')
     search_fields = ('ism', 'familiya', 'sharifi', 'login_f', 'gmail')
     list_filter = ('foydalanuvchi_rol', 'accepted', 'kafedra', 'fakulteti')
     list_per_page = 25
     actions = ['tasdiqlash', 'bekor_qilish']
+
+    @admin.display(description="Parol")
+    def parol_korinishi(self, obj):
+        ochiq = obj.admin_parol_ol() if obj and obj.pk else ''
+        if ochiq:
+            return format_html(
+                '<code style="background:#f1f5f9; color:#0f172a; padding:3px 8px; border-radius:6px; font-weight:700; font-size:13px;">{}</code>',
+                ochiq,
+            )
+        return mark_safe(
+            '<span style="color:#64748b; font-size:12px;">'
+            "Hali saqlanmagan (foydalanuvchi kirganda yoki yangi parol o'rnatilganda ko'rinadi)"
+            '</span>'
+        )
 
     @admin.display(description="Parol holati")
     def parol_holati(self, obj):
@@ -87,7 +101,7 @@ class FoydalanuvchilarAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         yangi_parol = (form.cleaned_data.get('yangi_parol') or '').strip()
         if yangi_parol:
-            obj.parol = make_password(yangi_parol)
+            obj.parol_ornat(yangi_parol)
         super().save_model(request, obj, form, change)
 
     @admin.display(description="Amallar")
