@@ -392,6 +392,49 @@ a.hp-tile-book:hover .hp-book-cover:nth-child(3) { transform: rotate(14deg) tran
     color: var(--pp-accent);
 }
 
+/* ── Faol mualliflar plitkasi ── */
+.hp-tile-authors {
+    justify-content: flex-start;
+    gap: 10px;
+}
+
+.hp-authors-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.hp-authors-head .hp-tile-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hp-trophy-icon {
+    color: #d99e0b;
+}
+
+body.dark-mode .hp-trophy-icon {
+    color: #f5c842;
+}
+
+.hp-authors-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.hp-authors-list .pp-author {
+    padding: 7px 6px;
+    border-radius: 10px;
+    transition: background 0.15s ease;
+}
+
+.hp-authors-list .pp-author:hover {
+    background: var(--pp-accent-soft);
+    text-decoration: none;
+}
+
 /* ── Bo'lim sarlavhasi ── */
 .hp-section {
     margin-bottom: 40px;

@@ -150,13 +150,13 @@ class FaolMualliflarTests(TestCase):
         idx_ids = [u.id for u in idx_resp.context["faol_oqituvchilar"]]
         self.assertEqual(idx_ids, [self.samandar.id])
 
-    def test_03_dashboardlarda_faol_mualliflar_korsatiladi(self):
+    def test_03_bosh_sahifada_faol_mualliflar_bor_va_profillarda_yoq(self):
         import re
         import time
 
         ilmiy_ishlari.objects.create(
             turi="Maqola",
-            nomi="Dashboard faol mualliflar maqolasi",
+            nomi="Bosh sahifa faol mualliflar maqolasi",
             muallif=self.akmal,
             ish_mualliflari="A. Aliqulov, С.М.Саидов, Z.A. Rahmatova",
             sana=date(2026, 2, 1),
@@ -168,6 +168,24 @@ class FaolMualliflarTests(TestCase):
         prorektor = self._user("Anvar", "Normatov", "prorektor_faol", rol="prorektor")
 
         inline_re = re.compile(r'\bon(?:click|change|submit|keyup|keydown|input|load|error)\s*=', re.IGNORECASE)
+
+        # 1. Bosh sahifa (/ va /home/)
+        for path in ("/", "/home/"):
+            resp = self.client.get(path)
+            self.assertEqual(resp.status_code, 200, path)
+            html = resp.content.decode("utf-8")
+            self.assertIn("Faol mualliflar", html, path)
+            sanoq = {u.id: u.ishlar_soni for u in resp.context["faol_oqituvchilar"]}
+            self.assertEqual(sanoq, {self.akmal.id: 1, self.samandar.id: 1, self.zarnigor.id: 1}, path)
+            self.assertEqual(resp.context["faol_mualliflar_soni"], 3, path)
+            self.assertNotIn(self.ishsiz.id, sanoq, path)
+            self.assertNotIn("Bekzod Xasanov", html, path)
+
+            csp = resp.headers.get("Content-Security-Policy", "")
+            self.assertIn("'nonce-", csp, path)
+            self.assertIsNone(inline_re.search(html), f"Inline handler qolgan: {path}")
+
+        # 2. Shaxsiy profillar/dashboardlarda Faol mualliflar bo'lmasligi kerak
         for user, url_name in (
             (self.akmal, "home1"),
             (mudir, "home2"),
@@ -183,12 +201,8 @@ class FaolMualliflarTests(TestCase):
             resp = self.client.get(reverse(url_name))
             self.assertEqual(resp.status_code, 200, url_name)
             html = resp.content.decode("utf-8")
-            self.assertIn("Faol mualliflar", html, url_name)
-            sanoq = {u.id: u.maqola_soni for u in resp.context["faol_mualliflar"]}
-            self.assertEqual(sanoq, {self.akmal.id: 1, self.samandar.id: 1, self.zarnigor.id: 1}, url_name)
-            self.assertEqual(resp.context["faol_mualliflar_soni"], 3, url_name)
-            self.assertNotIn(self.ishsiz.id, sanoq, url_name)
-            self.assertNotIn("Bekzod Xasanov", html, url_name)
+            self.assertNotIn("Faol mualliflar", html, url_name)
+            self.assertNotIn("faol_mualliflar", resp.context, url_name)
 
             # A+ CSP tekshiruvi: nonce bor, inline handler yo'q
             csp = resp.headers.get("Content-Security-Policy", "")

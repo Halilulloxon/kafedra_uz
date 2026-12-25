@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'app/assets/css/public-pages.css' %}?v=20260924f">
-<link rel="stylesheet" href="{% static 'app/assets/css/home-page.css' %}?v=20260924e">
+<link rel="stylesheet" href="{% static 'app/assets/css/home-page.css' %}?v=20261225a">
 {% endblock %}
 
 {% block content %}
@@ -122,6 +122,30 @@
                     <a class="hp-link" href="{% url 'article' %}"><i class="fas fa-file-alt"></i> Maqolalar</a>
                     <a class="hp-link" href="{% url 'video' %}"><i class="fas fa-video"></i> Videolar</a>
                     <a class="hp-link" href="{% url 'teachers' %}"><i class="fas fa-user-graduate"></i> Profillar</a>
+                </div>
+            </section>
+
+            <!-- Faol mualliflar -->
+            <section class="hp-tile hp-tile-wide hp-tile-authors hp-reveal">
+                <div class="hp-authors-head">
+                    <h2 class="hp-tile-title"><i class="fas fa-trophy hp-trophy-icon"></i> Faol mualliflar</h2>
+                    <a class="hp-more" href="{% url 'article' %}">Barchasi <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="hp-authors-list">
+                    {% for muallif in faol_oqituvchilar %}
+                    <a class="pp-author" href="{% url 'teacher1' id=muallif.id %}">
+                        <div class="pp-author-ava">
+                            {% if muallif.image %}<img src="{{ muallif.get_image_url }}" alt="{{ muallif }}" loading="lazy" decoding="async">{% else %}👨‍🎓{% endif %}
+                        </div>
+                        <div class="pp-author-info">
+                            <h5>{{ muallif.ism }} {{ muallif.familiya }}</h5>
+                            <span>{{ muallif.kafedra|default:"Kafedra ko'rsatilmagan" }}</span>
+                        </div>
+                        <span class="pp-author-count">{{ muallif.ishlar_soni }}</span>
+                    </a>
+                    {% empty %}
+                    <p class="hp-tile-text">Hozircha faol mualliflar yo'q.</p>
+                    {% endfor %}
                 </div>
             </section>
 
